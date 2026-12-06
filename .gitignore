@@ -1,0 +1,31 @@
+# Local signing configuration and private notes.
+/.local/
+/.secrets/
+/docs/private/
+*.local.xcconfig
+*.local.plist
+*.local.md
+*.p8
+*.p12
+*.pfx
+*.key
+*.pem
+*.cer
+*.cert
+*.crt
+*.der
+*.mobileprovision
+*.provisionprofile
+*.mobileconfig
+.env
+.env.*
+.netrc
+
+# Xcode, SwiftPM, and the locally built Fake package.
+.DS_Store
+xcuserdata/
+*.xcuserstate
+/.build/
+/.swiftpm/
+/DerivedData/
+/Vendor/MKCoreFake/
