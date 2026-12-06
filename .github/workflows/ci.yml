@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fake-ios:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check page boundaries
+        run: scripts/check-page-boundary.py
+      - name: Read the pinned core revision
+        id: core
+        run: printf 'sha=%s\n' "$(cat Config/mk-core.revision)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: CHEN010615/mk-core
+          ref: ${{ steps.core.outputs.sha }}
+          path: .build/mk-core
+          persist-credentials: false
+      - name: Build the Fake Core package
+        run: scripts/prepare-fake-core.sh .build/mk-core
+      - name: Test the unsigned iPhone app
+        run: |
+          xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.1' \
+            -derivedDataPath "$RUNNER_TEMP/MineKnowledgeDerivedData" \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
