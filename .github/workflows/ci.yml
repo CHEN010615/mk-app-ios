@@ -28,6 +28,10 @@ jobs:
           ref: ${{ steps.core.outputs.sha }}
           path: .build/mk-core
           persist-credentials: false
+      - name: Install Rustup
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o "$RUNNER_TEMP/rustup-init.sh"
+          sh "$RUNNER_TEMP/rustup-init.sh" --profile minimal --default-toolchain none --no-modify-path -y
       - name: Build the Fake Core package
         run: scripts/prepare-fake-core.sh .build/mk-core
       - name: Test the unsigned iPhone app
