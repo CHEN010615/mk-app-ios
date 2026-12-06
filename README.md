@@ -12,7 +12,7 @@ git -C ../mk-core-for-ios checkout --detach "$(cat Config/mk-core.revision)"
 scripts/prepare-fake-core.sh ../mk-core-for-ios
 scripts/check-page-boundary.py
 xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
-  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.1' \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' \
   -derivedDataPath DerivedData -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
 ```
 

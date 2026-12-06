@@ -37,6 +37,6 @@ jobs:
       - name: Test the unsigned iPhone app
         run: |
           xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.1' \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' \
             -derivedDataPath "$RUNNER_TEMP/MineKnowledgeDerivedData" \
             -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
