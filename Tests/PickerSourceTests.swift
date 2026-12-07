@@ -53,6 +53,29 @@ final class PickerSourceTests: XCTestCase {
         }
     }
 
+    func testFolderRoundTripsRelativePathThroughAncestorAlias() throws {
+        try withTemporaryDirectory { directory in
+            let parent = directory.appending(path: "real/parent", directoryHint: .isDirectory)
+            let folder = parent.appending(path: "selected", directoryHint: .isDirectory)
+            let nested = folder.appending(path: "nested", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+            let bytes = Data([1, 2])
+            try bytes.write(to: nested.appending(path: "example.pdf"))
+
+            let alias = directory.appending(path: "alias", directoryHint: .isDirectory)
+            try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: parent)
+            let source = PickerFolderSource(url: alias.appending(path: "selected", directoryHint: .isDirectory))
+            defer { source.finish() }
+
+            let entries = try source.listEntries()
+            XCTAssertEqual(entries.map(\.relativePath), ["nested/example.pdf"])
+            let relativePath = try XCTUnwrap(entries.first).relativePath
+            let file = try source.openFile(relativePath: relativePath)
+            defer { file.finish() }
+            XCTAssertEqual(try file.read(maxLen: 5), bytes)
+        }
+    }
+
     func testCorruptedBookmarkCannotBeResolvedAsAFileOrFolder() throws {
         let resolver = BookmarkSourceResolver()
         let token = Data([0, 1, 2]).base64EncodedString()

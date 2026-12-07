@@ -116,7 +116,6 @@ public final class PickerFolderSource: FolderSource {
             ) else {
                 throw AdapterError.Failure(code: 50001)
             }
-            let rootDepth = folder.pathComponents.count
             var entries: [FolderEntry] = []
             for item in enumerator {
                 guard let file = item as? URL else {
@@ -128,7 +127,8 @@ public final class PickerFolderSource: FolderSource {
                 let isPlaceholder = name.unicodeScalars.first == "." && name.lowercased().hasSuffix(".pdf.icloud")
                 guard isPlaceholder || file.pathExtension.lowercased() == "pdf" else { continue }
 
-                let directories = file.pathComponents.dropFirst(rootDepth).dropLast()
+                // Enumerated URLs can canonicalize the selected folder's path.
+                let directories = file.pathComponents.suffix(enumerator.level).dropLast()
                 let filename = isPlaceholder
                     ? String(name.unicodeScalars.dropFirst().dropLast(".icloud".count))
                     : name
