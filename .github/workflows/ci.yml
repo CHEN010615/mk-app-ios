@@ -19,11 +19,5 @@ jobs:
           persist-credentials: false
       - name: Check page boundaries
         run: scripts/check-page-boundary.py
-      - name: Test the iPhone simulator app
-        run: |
-          xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' \
-            -derivedDataPath "$RUNNER_TEMP/MineKnowledgeDerivedData" \
-            -onlyUsePackageVersionsFromResolvedFile \
-            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= test
+      - name: Run unit tests and the two UI smoke tests
+        run: scripts/test-ios-ci.sh smoke

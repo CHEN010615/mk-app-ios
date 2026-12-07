@@ -17,7 +17,11 @@ let package = Package(
             name: "MKCoreAdapters",
             dependencies: [.product(name: "MKCoreFake", package: "mk-core")]
         ),
-        .target(name: "MKPages", dependencies: ["MKCoreAdapters"], resources: [.process("Resources")]),
+        .target(
+            name: "MKPages",
+            dependencies: ["MKCoreAdapters", .product(name: "MKCoreFake", package: "mk-core")],
+            resources: [.process("Resources")]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

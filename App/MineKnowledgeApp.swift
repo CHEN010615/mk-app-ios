@@ -11,7 +11,15 @@ struct MineKnowledgeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            LaunchPage(state: runtime.page)
+            LaunchPage(
+                state: runtime.page,
+                fileSource: { PickerFileSource(url: $0) },
+                folderSource: { PickerFolderSource(url: $0) }
+            )
+                .environment(\.beginConversationAnswer, { jobs in
+                    let grant = BackgroundGrant(jobs: jobs)
+                    return { grant.end() }
+                })
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     runtime.sceneChanged(to: phase)
                 }
@@ -34,16 +42,40 @@ private final class CoreRuntime {
         started = true
 
         let directories = CoreDirectories()
+        var fakeOptions = FakeOptions(scenario: "default", speed: 1, persist: true)
+        var secrets = KeychainSecretStore()
+        var data = directories.data
+        var cache = directories.cache
+        #if DEBUG
+        if let scenario = ProcessInfo.processInfo.environment["MK_UI_TEST_SCENARIO"] {
+            // Exercise the published Fake scenarios without changing the installed user's library.
+            let run = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            secrets = KeychainSecretStore(service: "com.mineknowledge.ios.fake.ui-tests")
+            data = run.appending(path: "data")
+            cache = run.appending(path: "cache")
+            fakeOptions = FakeOptions(scenario: scenario, speed: 4, persist: false)
+        }
+        #endif
         let config = CoreConfig(
-            dataDir: directories.data.path,
-            cacheDir: directories.cache.path,
+            dataDir: data.path,
+            cacheDir: cache.path,
             device: DeviceProfile(maxThreads: 4, memoryBudgetMb: 512, embedBatchSize: 16),
-            fake: FakeOptions(scenario: "default", speed: 1, persist: false)
+            fake: fakeOptions
         )
         do {
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["MK_UI_TEST_SCENARIO"] != nil {
+                for key in try secrets.listKeys() { try secrets.delete(key: key) }
+                #if targetEnvironment(simulator)
+                if let runID = ProcessInfo.processInfo.environment["MK_UI_TEST_IMPORT_RUN_ID"] {
+                    try UITestFixtures.prepare(runID: runID)
+                }
+                #endif
+            }
+            #endif
             let opened = try await openCore(
                 config: config,
-                secretStore: KeychainSecretStore(),
+                secretStore: secrets,
                 backgroundScheduler: ForegroundOnlyScheduler(),
                 sourceResolver: BookmarkSourceResolver()
             )
@@ -51,7 +83,7 @@ private final class CoreRuntime {
             let jobs = opened.jobs()
             let changes = opened.watchChanges().events()
             await enqueueTransition(jobs: jobs, background: inBackground).value
-            if case .opening = page { page = .ready(version: coreVersion()) }
+            if case .opening = page { page = .ready(opened) }
 
             try await updateIdleTimer(jobs)
             for try await change in changes {

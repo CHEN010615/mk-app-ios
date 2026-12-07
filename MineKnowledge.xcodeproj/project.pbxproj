@@ -6,6 +6,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B20000000000000000000007 /* ImportPickerCallbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007; };
+		B20000000000000000000006 /* FakeBoundaryPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006; };
+		B20000000000000000000005 /* UITestFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005; };
+		B20000000000000000000004 /* ReaderHighlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004; };
+		B20000000000000000000003 /* SearchPageUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003; };
+		B20000000000000000000002 /* SettingsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002; };
+		B20000000000000000000001 /* ConversationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001; };
+		B20000000000000000000000 /* CollectionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000000; };
 		FA0000000000000000000001 /* MineKnowledgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000011 /* MineKnowledgeApp.swift */; };
 		FA0000000000000000000002 /* LaunchSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000012 /* LaunchSmokeTests.swift */; };
 		FA0000000000000000000003 /* MKCoreFake in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000061 /* MKCoreFake */; };
@@ -31,6 +39,14 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		B10000000000000000000007 /* ImportPickerCallbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportPickerCallbackTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000006 /* FakeBoundaryPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeBoundaryPresentationTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000005 /* UITestFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestFixtures.swift; sourceTree = "<group>"; };
+		B10000000000000000000004 /* ReaderHighlightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderHighlightTests.swift; sourceTree = "<group>"; };
+		B10000000000000000000003 /* SearchPageUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPageUITests.swift; sourceTree = "<group>"; };
+		B10000000000000000000002 /* SettingsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsUITests.swift; sourceTree = "<group>"; };
+		B10000000000000000000001 /* ConversationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationUITests.swift; sourceTree = "<group>"; };
+		B10000000000000000000000 /* CollectionUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionUITests.swift; sourceTree = "<group>"; };
 		FA0000000000000000000011 /* MineKnowledgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MineKnowledgeApp.swift; sourceTree = "<group>"; };
 		FA0000000000000000000012 /* LaunchSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchSmokeTests.swift; sourceTree = "<group>"; };
 		FA0000000000000000000013 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
@@ -74,8 +90,8 @@
 			);
 			sourceTree = "<group>";
 		};
-		FA0000000000000000000031 /* App */ = {isa = PBXGroup; children = (FA0000000000000000000011); path = App; sourceTree = "<group>"; };
-		FA0000000000000000000032 /* Tests */ = {isa = PBXGroup; children = (FA0000000000000000000012, FA00000000000000000000A0, FA00000000000000000000A1, FA00000000000000000000A2, FA00000000000000000000A3); path = Tests; sourceTree = "<group>"; };
+		FA0000000000000000000031 /* App */ = {isa = PBXGroup; children = (FA0000000000000000000011, B10000000000000000000005); path = App; sourceTree = "<group>"; };
+		FA0000000000000000000032 /* Tests */ = {isa = PBXGroup; children = (FA0000000000000000000012, B10000000000000000000007, B10000000000000000000006, B10000000000000000000004, B10000000000000000000003, B10000000000000000000002, B10000000000000000000001, B10000000000000000000000, FA00000000000000000000A0, FA00000000000000000000A1, FA00000000000000000000A2, FA00000000000000000000A3); path = Tests; sourceTree = "<group>"; };
 		FA0000000000000000000033 /* Config */ = {isa = PBXGroup; children = (FA0000000000000000000013); path = Config; sourceTree = "<group>"; };
 		FA0000000000000000000034 /* Products */ = {isa = PBXGroup; children = (FA0000000000000000000014, FA0000000000000000000015, FA00000000000000000000A4, FA00000000000000000000A5); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
@@ -163,12 +179,12 @@
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
-		FA0000000000000000000020 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FA0000000000000000000001); runOnlyForDeploymentPostprocessing = 0; };
-		FA0000000000000000000022 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FA0000000000000000000002); runOnlyForDeploymentPostprocessing = 0; };
+		FA0000000000000000000020 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FA0000000000000000000001, B20000000000000000000005); runOnlyForDeploymentPostprocessing = 0; };
+		FA0000000000000000000022 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FA0000000000000000000002, B20000000000000000000003, B20000000000000000000002, B20000000000000000000001, B20000000000000000000000); runOnlyForDeploymentPostprocessing = 0; };
 		FA0000000000000000000023 /* Unit Test Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (FA0000000000000000000090, FA0000000000000000000092, FA0000000000000000000093);
+			files = (FA0000000000000000000090, B20000000000000000000007, B20000000000000000000006, B20000000000000000000004, FA0000000000000000000092, FA0000000000000000000093);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		FA0000000000000000000025 /* Keychain Test Sources */ = {
@@ -225,6 +241,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "MineKnowledge Fake";
+				"INFOPLIST_FILE[sdk=iphonesimulator*]" = Config/SimulatorDebug.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 0.1.0;

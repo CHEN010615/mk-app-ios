@@ -9,7 +9,7 @@ public final class KeychainSecretStore: SecretStore {
         self.init(service: "com.mineknowledge.ios.core")
     }
 
-    init(service: String) {
+    public init(service: String) {
         self.service = service
     }
 
