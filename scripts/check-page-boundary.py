@@ -5,7 +5,10 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 pages = root / "AppModules/Sources/MKPages"
-boundary_names = re.compile(r"\b(?:openCore|BootstrapAdapters)\b")
+boundary_names = re.compile(
+    r"\b(?:openCore|PickerFileSource|PickerFolderSource|BookmarkSourceResolver|"
+    r"KeychainSecretStore|ForegroundOnlyScheduler)\b"
+)
 violations = [
     f"{path.relative_to(root)}:{number}: {match.group()}"
     for path in sorted(pages.rglob("*.swift"))

@@ -2,39 +2,38 @@ import MKCore
 import MKCoreAdapters
 import MKPages
 import SwiftUI
+import UIKit
 
 @main
 struct MineKnowledgeApp: App {
-    private enum Session {
-        case idle
-        case opening
-        case ready(Core, version: String)
-        case failed(code: UInt32)
-
-        var page: LaunchPage.State {
-            switch self {
-            case .idle, .opening: .opening
-            case let .ready(_, version): .ready(version: version)
-            case let .failed(code): .failed(code: code)
-            }
-        }
-    }
-
-    @State private var session = Session.idle
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var runtime = CoreRuntime()
 
     var body: some Scene {
         WindowGroup {
-            LaunchPage(state: session.page)
-                .task { await start() }
+            LaunchPage(state: runtime.page)
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    runtime.sceneChanged(to: phase)
+                }
+                .task { await runtime.start() }
         }
     }
+}
 
-    private func start() async {
-        guard case .idle = session else { return }
-        session = .opening
+@MainActor
+@Observable
+private final class CoreRuntime {
+    private(set) var page = LaunchPage.State.opening
+    private var started = false
+    private var core: Core?
+    private var inBackground = false
+    private var transition: Task<Void, Never>?
+
+    func start() async {
+        guard !started else { return }
+        started = true
 
         let directories = CoreDirectories()
-        let adapters = BootstrapAdapters()
         let config = CoreConfig(
             dataDir: directories.data.path,
             cacheDir: directories.cache.path,
@@ -42,17 +41,96 @@ struct MineKnowledgeApp: App {
             fake: FakeOptions(scenario: "default", speed: 1, persist: false)
         )
         do {
-            let core = try await openCore(
+            let opened = try await openCore(
                 config: config,
-                secretStore: adapters,
-                backgroundScheduler: adapters,
-                sourceResolver: adapters
+                secretStore: KeychainSecretStore(),
+                backgroundScheduler: ForegroundOnlyScheduler(),
+                sourceResolver: BookmarkSourceResolver()
             )
-            session = .ready(core, version: coreVersion())
-        } catch let CoreError.Failure(status) {
-            session = .failed(code: status.code)
+            core = opened
+            let jobs = opened.jobs()
+            let changes = opened.watchChanges().events()
+            await enqueueTransition(jobs: jobs, background: inBackground).value
+            if case .opening = page { page = .ready(version: coreVersion()) }
+
+            try await updateIdleTimer(jobs)
+            for try await change in changes {
+                if case .jobs = change {
+                    try await updateIdleTimer(jobs)
+                }
+            }
         } catch {
-            session = .failed(code: 50000)
+            displayFailure(error)
         }
+    }
+
+    func sceneChanged(to phase: ScenePhase) {
+        guard phase != .inactive else { return }
+        let background = phase == .background
+        guard background != inBackground else { return }
+        inBackground = background
+        if background { UIApplication.shared.isIdleTimerDisabled = false }
+        if let core { enqueueTransition(jobs: core.jobs(), background: background) }
+    }
+
+    @discardableResult
+    private func enqueueTransition(jobs: JobService, background: Bool) -> Task<Void, Never> {
+        let grant = background ? BackgroundGrant(jobs: jobs) : nil
+        let preceding = transition
+        // UniFFI calls outlive Swift cancellation, so transitions run in arrival order.
+        let next = Task {
+            await preceding?.value
+            defer { grant?.end() }
+            do {
+                if background {
+                    try await jobs.enterBackground()
+                } else {
+                    try await jobs.enterForeground()
+                }
+            } catch {
+                displayFailure(error)
+            }
+        }
+        transition = next
+        return next
+    }
+
+    private func updateIdleTimer(_ jobs: JobService) async throws {
+        let current = try await jobs.listJobs()
+        UIApplication.shared.isIdleTimerDisabled = !inBackground && current.contains { job in
+            guard job.state.status.code == 10200 else { return false }
+            switch job.kind {
+            case .embed, .downloadModel, .switchModel: return true
+            default: return false
+            }
+        }
+    }
+
+    private func displayFailure(_ error: Error) {
+        UIApplication.shared.isIdleTimerDisabled = false
+        if case CoreError.Failure(let status) = error {
+            page = .failed(code: status.code)
+        } else {
+            page = .failed(code: 50000)
+        }
+    }
+}
+
+@MainActor
+private final class BackgroundGrant {
+    private var identifier = UIBackgroundTaskIdentifier.invalid
+
+    init(jobs: JobService) {
+        identifier = UIApplication.shared.beginBackgroundTask { [weak self] in
+            jobs.suspendStreams()
+            self?.end()
+        }
+        if identifier == .invalid { jobs.suspendStreams() }
+    }
+
+    func end() {
+        guard identifier != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(identifier)
+        identifier = .invalid
     }
 }

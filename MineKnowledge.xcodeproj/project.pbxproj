@@ -11,6 +11,13 @@
 		FA0000000000000000000003 /* MKCoreFake in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000061 /* MKCoreFake */; };
 		FA0000000000000000000004 /* MKCoreAdapters in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000062 /* MKCoreAdapters */; };
 		FA0000000000000000000005 /* MKPages in Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000063 /* MKPages */; };
+		FA0000000000000000000090 /* PickerSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA00000000000000000000A0; };
+		FA0000000000000000000091 /* KeychainSecretStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA00000000000000000000A1; };
+		FA0000000000000000000092 /* CoreStreamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA00000000000000000000A2; };
+		FA0000000000000000000093 /* StatusMessageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA00000000000000000000A3; };
+		FA0000000000000000000094 /* MKCoreFake in Unit Test Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000061; };
+		FA0000000000000000000095 /* MKCoreAdapters in Unit Test Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000062; };
+		FA0000000000000000000096 /* MKPages in Unit Test Frameworks */ = {isa = PBXBuildFile; productRef = FA0000000000000000000063; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -29,6 +36,12 @@
 		FA0000000000000000000013 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		FA0000000000000000000014 /* MineKnowledgeFake.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = MineKnowledgeFake.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FA0000000000000000000015 /* MineKnowledgeFakeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = MineKnowledgeFakeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA00000000000000000000A0 /* PickerSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerSourceTests.swift; sourceTree = "<group>"; };
+		FA00000000000000000000A1 /* KeychainSecretStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSecretStoreTests.swift; sourceTree = "<group>"; };
+		FA00000000000000000000A2 /* CoreStreamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreStreamTests.swift; sourceTree = "<group>"; };
+		FA00000000000000000000A3 /* StatusMessageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMessageTests.swift; sourceTree = "<group>"; };
+		FA00000000000000000000A4 /* MineKnowledgeFoundationTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = MineKnowledgeFoundationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA00000000000000000000A5 /* MineKnowledgeKeychainTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = MineKnowledgeKeychainTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -40,6 +53,12 @@
 				FA0000000000000000000004 /* MKCoreAdapters in Frameworks */,
 				FA0000000000000000000005 /* MKPages in Frameworks */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA0000000000000000000024 /* Unit Test Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (FA0000000000000000000094, FA0000000000000000000095, FA0000000000000000000096);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -56,9 +75,9 @@
 			sourceTree = "<group>";
 		};
 		FA0000000000000000000031 /* App */ = {isa = PBXGroup; children = (FA0000000000000000000011); path = App; sourceTree = "<group>"; };
-		FA0000000000000000000032 /* Tests */ = {isa = PBXGroup; children = (FA0000000000000000000012); path = Tests; sourceTree = "<group>"; };
+		FA0000000000000000000032 /* Tests */ = {isa = PBXGroup; children = (FA0000000000000000000012, FA00000000000000000000A0, FA00000000000000000000A1, FA00000000000000000000A2, FA00000000000000000000A3); path = Tests; sourceTree = "<group>"; };
 		FA0000000000000000000033 /* Config */ = {isa = PBXGroup; children = (FA0000000000000000000013); path = Config; sourceTree = "<group>"; };
-		FA0000000000000000000034 /* Products */ = {isa = PBXGroup; children = (FA0000000000000000000014, FA0000000000000000000015); name = Products; sourceTree = "<group>"; };
+		FA0000000000000000000034 /* Products */ = {isa = PBXGroup; children = (FA0000000000000000000014, FA0000000000000000000015, FA00000000000000000000A4, FA00000000000000000000A5); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -89,6 +108,29 @@
 			productReference = FA0000000000000000000015 /* MineKnowledgeFakeUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		FA0000000000000000000043 /* MineKnowledgeFoundationTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA0000000000000000000083 /* Foundation test configurations */;
+			buildPhases = (FA0000000000000000000023 /* Unit Test Sources */, FA0000000000000000000024 /* Unit Test Frameworks */);
+			buildRules = ();
+			dependencies = ();
+			name = MineKnowledgeFoundationTests;
+			packageProductDependencies = (FA0000000000000000000061, FA0000000000000000000062, FA0000000000000000000063);
+			productName = MineKnowledgeFoundationTests;
+			productReference = FA00000000000000000000A4 /* MineKnowledgeFoundationTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		FA0000000000000000000044 /* MineKnowledgeKeychainTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA0000000000000000000084 /* Keychain test configurations */;
+			buildPhases = (FA0000000000000000000025 /* Keychain Test Sources */);
+			buildRules = ();
+			dependencies = (FA0000000000000000000045 /* Keychain test app dependency */);
+			name = MineKnowledgeKeychainTests;
+			productName = MineKnowledgeKeychainTests;
+			productReference = FA00000000000000000000A5 /* MineKnowledgeKeychainTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -116,17 +158,30 @@
 			productRefGroup = FA0000000000000000000034 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (FA0000000000000000000040 /* MineKnowledge Fake */, FA0000000000000000000041 /* MineKnowledgeFakeUITests */);
+			targets = (FA0000000000000000000040 /* MineKnowledge Fake */, FA0000000000000000000041 /* MineKnowledgeFakeUITests */, FA0000000000000000000043 /* MineKnowledgeFoundationTests */, FA0000000000000000000044 /* MineKnowledgeKeychainTests */);
 		};
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
 		FA0000000000000000000020 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FA0000000000000000000001); runOnlyForDeploymentPostprocessing = 0; };
 		FA0000000000000000000022 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FA0000000000000000000002); runOnlyForDeploymentPostprocessing = 0; };
+		FA0000000000000000000023 /* Unit Test Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (FA0000000000000000000090, FA0000000000000000000092, FA0000000000000000000093);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA0000000000000000000025 /* Keychain Test Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (FA0000000000000000000091 /* KeychainSecretStoreTests.swift in Sources */);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
 		FA0000000000000000000042 /* App dependency */ = {isa = PBXTargetDependency; target = FA0000000000000000000040 /* MineKnowledge Fake */; targetProxy = FA0000000000000000000006; };
+		FA0000000000000000000045 /* Keychain test app dependency */ = {isa = PBXTargetDependency; target = FA0000000000000000000040 /* MineKnowledge Fake */; targetProxy = FA0000000000000000000006 /* App target proxy */; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -136,6 +191,7 @@
 				ARCHS = arm64;
 				CLANG_ENABLE_MODULES = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LM_SKIP_METADATA_EXTRACTION = YES;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -152,6 +208,7 @@
 				ARCHS = arm64;
 				CLANG_ENABLE_MODULES = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LM_SKIP_METADATA_EXTRACTION = YES;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -211,12 +268,54 @@
 			};
 			name = Release;
 		};
+		FA0000000000000000000076 /* Debug Foundation tests */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mineknowledge.ios.fake.foundationtests;
+				PRODUCT_NAME = MineKnowledgeFoundationTests;
+			};
+			name = Debug;
+		};
+		FA0000000000000000000077 /* Release Foundation tests */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mineknowledge.ios.fake.foundationtests;
+				PRODUCT_NAME = MineKnowledgeFoundationTests;
+			};
+			name = Release;
+		};
+		FA0000000000000000000078 /* Debug Keychain tests */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mineknowledge.ios.fake.keychaintests;
+				PRODUCT_NAME = MineKnowledgeKeychainTests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MineKnowledgeFake.app/MineKnowledgeFake";
+			};
+			name = Debug;
+		};
+		FA0000000000000000000079 /* Release Keychain tests */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mineknowledge.ios.fake.keychaintests;
+				PRODUCT_NAME = MineKnowledgeKeychainTests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MineKnowledgeFake.app/MineKnowledgeFake";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
 		FA0000000000000000000080 /* Project configurations */ = {isa = XCConfigurationList; buildConfigurations = (FA0000000000000000000070, FA0000000000000000000071); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		FA0000000000000000000081 /* App configurations */ = {isa = XCConfigurationList; buildConfigurations = (FA0000000000000000000072, FA0000000000000000000073); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		FA0000000000000000000082 /* Test configurations */ = {isa = XCConfigurationList; buildConfigurations = (FA0000000000000000000074, FA0000000000000000000075); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		FA0000000000000000000083 /* Foundation test configurations */ = {isa = XCConfigurationList; buildConfigurations = (FA0000000000000000000076, FA0000000000000000000077); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		FA0000000000000000000084 /* Keychain test configurations */ = {isa = XCConfigurationList; buildConfigurations = (FA0000000000000000000078, FA0000000000000000000079); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */

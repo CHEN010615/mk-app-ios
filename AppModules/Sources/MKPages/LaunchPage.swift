@@ -30,8 +30,7 @@ public struct LaunchPage: View {
                         .accessibilityIdentifier("mkcore.version")
                 case let .failed(code):
                     Text("launch.error", bundle: .module)
-                    Text(verbatim: "E\(code)")
-                        .monospaced()
+                    Text(verbatim: statusMessage(for: code))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
