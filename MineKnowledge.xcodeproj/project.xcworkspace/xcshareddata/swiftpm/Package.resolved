@@ -1,0 +1,15 @@
+{
+  "originHash" : "78dac0fd9b0d940c0b7bdc231eec35f2a385bfdf901f2417cb189fcb605123f7",
+  "pins" : [
+    {
+      "identity" : "mk-core",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CHEN010615/mk-core.git",
+      "state" : {
+        "revision" : "30d377cc9843dc0bfdaae7ac055fef9d053ce619",
+        "version" : "0.2.0-rc.1"
+      }
+    }
+  ],
+  "version" : 3
+}
