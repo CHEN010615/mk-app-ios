@@ -1,6 +1,6 @@
 # B1b 验收交接说明
 
-**2026 年 12 月 8 日**，`MineKnowledge Fake` 在 iPhone 14 Pro 上通过 4 项 UI 测试，同一验收版本在模拟器上通过全部 51 项测试。B1b 基于 B1a 提交 `6376645`，本页真机和截图记录对应提交 `137a38a`，依赖 `MKCoreFake v0.2.0-rc.1`。编排者已验收该版本并列出四项合并前修改，见[复验报告 §E.2](B1b-acceptance-review.md)。[验收提交](https://github.com/CHEN010615/mk-app-ios/commit/137a38a39f397c2607dd9fdeffb6216edaa2682e) · [PR #2](https://github.com/CHEN010615/mk-app-ios/pull/2)
+**2026 年 12 月 8 日**，`MineKnowledge Fake` 在 iPhone 14 Pro 上通过 4 项 UI 测试，同一验收版本在模拟器上通过全部 51 项测试。B1b 基于 B1a 提交 `6376645`，下方「真机验证」和「模拟器验收与截图」两节记录首次验收提交 `137a38a`，依赖 `MKCoreFake v0.2.0-rc.1`。编排者已验收该版本并列出四项合并前修改，见[复验报告 §E.2](B1b-acceptance-review.md)。[验收提交](https://github.com/CHEN010615/mk-app-ios/commit/137a38a39f397c2607dd9fdeffb6216edaa2682e) · [PR #2](https://github.com/CHEN010615/mk-app-ios/pull/2)
 
 ## 真机验证
 
@@ -40,3 +40,20 @@ iPhone 17／iOS 27.0 本地和完整 CI 各通过 **51/51**（19 项 UI、32 项
 | iCloud 备份 | 排除整个 `Application Support/MineKnowledge`。从备份恢复后需从原文件重新导入 PDF、重新向量化，对话和检索历史不会恢复。 |
 
 这两项决定沿用现有 Core 接口。具体依据见整合仓 `docs/status-codes.md` §1 第 3 条及 `docs/api-v0.md` §2、§5.2、§7.2。[编排者评估与决定](B1b-acceptance-review.md)
+
+## 合并前修订的验收记录
+
+**停止与重新生成。** iPhone 14 Pro 上停止流式回答后，已生成的文字保留，「重新生成」出现在回答下方。点入后，同一个问题重新开始生成。[真机截图](B1b-evidence/iphone-stopped-regenerate.jpg) · [UI 回归](../../Tests/ConversationUITests.swift)
+
+**系统文件选择器。** 模拟器 UI 用例让系统选择器从本轮测试目录打开，仍需选择文件或文件夹并确认。用例收尾时删除本轮 UUID 对应的目录。旧目录堆积和重新安装的复测结果随最终提交记录在 PR #2。[导入用例](../../Tests/CollectionUITests.swift)
+
+**备份排除。** 在 iPhone 模拟器验证了新建目录、已有目录连续两次启动、资料目录被同名文件占用三个场景。前两种均读回 `isExcludedFromBackup == true`，已有文件仍在。第三种返回 `50001`，正式启动流程显示「无法启动／读取文件失败」。[启动失败页（模拟器）](B1b-evidence/simulator-launch-50001.jpg) · [目录回归测试](../../Tests/CoreDirectoriesTests.swift)
+
+**待 Core 维护者核对。** `MKCoreFake v0.2.0-rc.1` 的向量化取消结果与 api-v0 §5.2 不一致。复现时只用公开接口：导入一份 PDF，创建仅含该文档的库，对其向量化任务调用 `cancelJob`，再用 `getLibrary` 查询并调用 `retryFailed`。
+
+| 取消时机 | 接口约定 | rc.1 实测 |
+| --- | --- | --- |
+| 任务在后台队列中等待 | 库为 `20600`，未完成成员为 `49900`，用户可以重新排队 | 库为 `20000`，成员为 `10000`，重试返回的 `embedJob` 为空 |
+| 前台收到运行状态 `10200` 后取消，并等待任务流结束 | 同上 | 同上 |
+
+App 按库状态 `20600` 显示「重试失败任务」。取消后 rc.1 返回 `20000`，因此在这个场景中用户看不到该按钮。App 的入口条件以含两个已取消成员的公开类型快照验证。实际点击同一入口并重新向量化至就绪的覆盖使用 Fake 的 50002 失败夹具。请 Core 维护者核对取消时成员状态与库汇总的更新，并在修正后的发布版重跑这两个场景。[入口条件测试](../../Tests/FakeBoundaryPresentationTests.swift) · [50002 重试流程](../../Tests/CollectionUITests.swift)
