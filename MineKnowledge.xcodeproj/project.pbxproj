@@ -6,6 +6,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B20000000000000000000008 /* CoreDirectoriesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008; };
 		B20000000000000000000007 /* ImportPickerCallbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007; };
 		B20000000000000000000006 /* FakeBoundaryPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006; };
 		B20000000000000000000005 /* UITestFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005; };
@@ -39,6 +40,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		B10000000000000000000008 /* CoreDirectoriesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDirectoriesTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000007 /* ImportPickerCallbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportPickerCallbackTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000006 /* FakeBoundaryPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeBoundaryPresentationTests.swift; sourceTree = "<group>"; };
 		B10000000000000000000005 /* UITestFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestFixtures.swift; sourceTree = "<group>"; };
@@ -91,7 +93,7 @@
 			sourceTree = "<group>";
 		};
 		FA0000000000000000000031 /* App */ = {isa = PBXGroup; children = (FA0000000000000000000011, B10000000000000000000005); path = App; sourceTree = "<group>"; };
-		FA0000000000000000000032 /* Tests */ = {isa = PBXGroup; children = (FA0000000000000000000012, B10000000000000000000007, B10000000000000000000006, B10000000000000000000004, B10000000000000000000003, B10000000000000000000002, B10000000000000000000001, B10000000000000000000000, FA00000000000000000000A0, FA00000000000000000000A1, FA00000000000000000000A2, FA00000000000000000000A3); path = Tests; sourceTree = "<group>"; };
+		FA0000000000000000000032 /* Tests */ = {isa = PBXGroup; children = (FA0000000000000000000012, B10000000000000000000008, B10000000000000000000007, B10000000000000000000006, B10000000000000000000004, B10000000000000000000003, B10000000000000000000002, B10000000000000000000001, B10000000000000000000000, FA00000000000000000000A0, FA00000000000000000000A1, FA00000000000000000000A2, FA00000000000000000000A3); path = Tests; sourceTree = "<group>"; };
 		FA0000000000000000000033 /* Config */ = {isa = PBXGroup; children = (FA0000000000000000000013); path = Config; sourceTree = "<group>"; };
 		FA0000000000000000000034 /* Products */ = {isa = PBXGroup; children = (FA0000000000000000000014, FA0000000000000000000015, FA00000000000000000000A4, FA00000000000000000000A5); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
@@ -184,7 +186,7 @@
 		FA0000000000000000000023 /* Unit Test Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (FA0000000000000000000090, B20000000000000000000007, B20000000000000000000006, B20000000000000000000004, FA0000000000000000000092, FA0000000000000000000093);
+			files = (FA0000000000000000000090, B20000000000000000000008, B20000000000000000000007, B20000000000000000000006, B20000000000000000000004, FA0000000000000000000092, FA0000000000000000000093);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		FA0000000000000000000025 /* Keychain Test Sources */ = {

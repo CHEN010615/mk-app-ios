@@ -41,28 +41,26 @@ private final class CoreRuntime {
         guard !started else { return }
         started = true
 
-        let directories = CoreDirectories()
         var fakeOptions = FakeOptions(scenario: "default", speed: 1, persist: true)
         var secrets = KeychainSecretStore()
-        var data = directories.data
-        var cache = directories.cache
+        var testRun: URL?
         #if DEBUG
         if let scenario = ProcessInfo.processInfo.environment["MK_UI_TEST_SCENARIO"] {
             // Exercise the published Fake scenarios without changing the installed user's library.
-            let run = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            testRun = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             secrets = KeychainSecretStore(service: "com.mineknowledge.ios.fake.ui-tests")
-            data = run.appending(path: "data")
-            cache = run.appending(path: "cache")
             fakeOptions = FakeOptions(scenario: scenario, speed: 4, persist: false)
         }
         #endif
-        let config = CoreConfig(
-            dataDir: data.path,
-            cacheDir: cache.path,
-            device: DeviceProfile(maxThreads: 4, memoryBudgetMb: 512, embedBatchSize: 16),
-            fake: fakeOptions
-        )
         do {
+            let data = try testRun?.appending(path: "data") ?? CoreDirectories.prepareData(in: .applicationSupportDirectory)
+            let cache = testRun?.appending(path: "cache") ?? CoreDirectories.cache
+            let config = CoreConfig(
+                dataDir: data.path,
+                cacheDir: cache.path,
+                device: DeviceProfile(maxThreads: 4, memoryBudgetMb: 512, embedBatchSize: 16),
+                fake: fakeOptions
+            )
             #if DEBUG
             if ProcessInfo.processInfo.environment["MK_UI_TEST_SCENARIO"] != nil {
                 for key in try secrets.listKeys() { try secrets.delete(key: key) }
@@ -142,6 +140,8 @@ private final class CoreRuntime {
         UIApplication.shared.isIdleTimerDisabled = false
         if case CoreError.Failure(let status) = error {
             page = .failed(code: status.code)
+        } else if case AdapterError.Failure(let code) = error {
+            page = .failed(code: code)
         } else {
             page = .failed(code: 50000)
         }
