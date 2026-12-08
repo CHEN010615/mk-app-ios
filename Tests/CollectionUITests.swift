@@ -55,12 +55,12 @@ final class CollectionUITests: XCTestCase {
         openTab("文档", in: app)
         app.buttons["documents.import"].tap()
 
-        chooseFile("B1B-Import", in: app)
+        chooseFile("B1B-Import", run: run, in: app)
         XCTAssertTrue(app.staticTexts["已导入 · 1"].waitForExistence(timeout: 15))
         attach("导入 PDF 成功", app: app)
         app.buttons["import.dismiss-result"].tap()
 
-        chooseFile("B1B-Import", in: app)
+        chooseFile("B1B-Import", run: run, in: app)
         XCTAssertTrue(app.staticTexts["已存在，已跳过 · 1"].waitForExistence(timeout: 15))
         attach("重复文件已跳过", app: app)
     }
@@ -72,7 +72,7 @@ final class CollectionUITests: XCTestCase {
         openTab("文档", in: app)
         app.buttons["documents.import"].tap()
 
-        chooseFolder("B1B-Import-Folder", in: app)
+        chooseFolder("B1B-Import-Folder", run: run, in: app)
         XCTAssertTrue(app.staticTexts["已导入 · 1"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Nested/B1B-Nested.pdf"].exists)
         attach("递归导入文件夹", app: app)
@@ -85,7 +85,7 @@ final class CollectionUITests: XCTestCase {
         openTab("文档", in: app)
         app.buttons["documents.import"].tap()
 
-        chooseFolder("B1B-Error-Folder", in: app)
+        chooseFolder("B1B-Error-Folder", run: run, in: app)
         XCTAssertTrue(app.staticTexts["失败 · 6"].waitForExistence(timeout: 15))
         for message in ["文件已加密，暂不支持", "文件已损坏", "扫描版 PDF，没有可提取的文字", "出现内部错误", "存储空间不足", "不是 PDF 文件"] {
             XCTAssertTrue(app.staticTexts[message].exists, message)
@@ -108,7 +108,7 @@ final class CollectionUITests: XCTestCase {
         let app = launch(scenario: "errors", importRun: run)
         openTab("文档", in: app)
         app.buttons["documents.import"].tap()
-        chooseFolder("B1B-Model-Folder", in: app)
+        chooseFolder("B1B-Model-Folder", run: run, in: app)
         XCTAssertTrue(app.staticTexts["已导入 · 5"].waitForExistence(timeout: 15))
         app.buttons["import.dismiss-result"].tap()
         app.navigationBars["导入 PDF"].buttons["关闭"].tap()
@@ -204,9 +204,34 @@ final class CollectionUITests: XCTestCase {
     }
 
     @MainActor
-    private func chooseFile(_ name: String, in app: XCUIApplication) {
+    private func browseAppDocuments(run: UUID, in app: XCUIApplication) {
+        let browse = app.tabBars["DOC.browsingModeTabBar"].buttons.matching(
+            NSPredicate(format: "label IN %@", ["浏览", "Browse"])
+        ).firstMatch
+        XCTAssertTrue(browse.waitForExistence(timeout: 20))
+        let onDevice = pickerItem(["在我的 iPhone 上", "我的 iPhone", "我的iPhone", "On My iPhone"], in: app)
+        browse.tap()
+        if !onDevice.waitForExistence(timeout: 3) {
+            // A second tap on the selected Browse tab returns to the locations list.
+            browse.tap()
+        }
+        XCTAssertTrue(onDevice.waitForExistence(timeout: 10))
+        onDevice.tap()
+
+        let folder = pickerItem(["MineKnowledge Fake"], in: app)
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        tapDirectory(folder, in: app)
+
+        let fixtures = pickerItem(["00 B1B Imports-" + run.uuidString], in: app)
+        XCTAssertTrue(fixtures.waitForExistence(timeout: 10))
+        tapDirectory(fixtures, in: app)
+    }
+
+    @MainActor
+    private func chooseFile(_ name: String, run: UUID, in app: XCUIApplication) {
         app.buttons["import.pick-files"].tap()
         let file = pickerItem([name, name + ".pdf"], in: app)
+        browseAppDocuments(run: run, in: app)
         XCTAssertTrue(file.waitForExistence(timeout: 10))
         file.tap()
         let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open", "添加", "Add"])).firstMatch
@@ -214,9 +239,10 @@ final class CollectionUITests: XCTestCase {
     }
 
     @MainActor
-    private func chooseFolder(_ name: String, in app: XCUIApplication) {
+    private func chooseFolder(_ name: String, run: UUID, in app: XCUIApplication) {
         app.buttons["import.pick-folder"].tap()
         let folder = pickerItem([name], in: app)
+        browseAppDocuments(run: run, in: app)
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
         tapDirectory(folder, in: app)
         let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open", "添加", "Add"])).firstMatch

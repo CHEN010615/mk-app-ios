@@ -5,7 +5,7 @@ enum UITestFixtures {
     static func directory(for runID: String) -> URL {
         guard let run = UUID(uuidString: runID) else { preconditionFailure("UI fixture run requires a UUID") }
         // Files can retain a previous installation's bookmark for an identically named fixture folder.
-        return URL.documentsDirectory.appending(path: "B1B Fixtures-" + run.uuidString, directoryHint: .isDirectory)
+        return URL.documentsDirectory.appending(path: "00 B1B Imports-" + run.uuidString, directoryHint: .isDirectory)
     }
 
     static func prepare(in folder: URL) throws {

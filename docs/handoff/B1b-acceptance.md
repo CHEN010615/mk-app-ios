@@ -45,7 +45,7 @@ iPhone 17／iOS 27.0 本地和完整 CI 各通过 **51/51**（19 项 UI、32 项
 
 **停止与重新生成。** iPhone 14 Pro 上停止流式回答后，已生成的文字保留，「重新生成」出现在回答下方。点入后，同一个问题重新开始生成。[真机截图](B1b-evidence/iphone-stopped-regenerate.jpg) · [UI 回归](../../Tests/ConversationUITests.swift)
 
-**系统文件选择器。** 模拟器 UI 用例让系统选择器从本轮测试目录打开，仍需选择文件或文件夹并确认。用例收尾时删除本轮 UUID 对应的目录。旧目录堆积和重新安装的复测结果随最终提交记录在 PR #2。[导入用例](../../Tests/CollectionUITests.swift)
+**系统文件选择器。** 模拟器 UI 用例在系统选择器中逐层进入「浏览 → 我的 iPhone → MineKnowledge Fake」，再点选本轮的 UUID 目录与目标文件或文件夹。用例收尾时删除本轮 UUID 对应的目录。旧目录堆积和重新安装的复测结果随最终提交记录在 PR #2。[导入用例](../../Tests/CollectionUITests.swift)
 
 **备份排除。** 在 iPhone 模拟器验证了新建目录、已有目录连续两次启动、资料目录被同名文件占用三个场景。前两种均读回 `isExcludedFromBackup == true`，已有文件仍在。第三种返回 `50001`，正式启动流程显示「无法启动／读取文件失败」。[启动失败页（模拟器）](B1b-evidence/simulator-launch-50001.jpg) · [目录回归测试](../../Tests/CoreDirectoriesTests.swift)
 
