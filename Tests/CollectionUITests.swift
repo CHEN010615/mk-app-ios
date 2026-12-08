@@ -164,14 +164,15 @@ final class CollectionUITests: XCTestCase {
             NSPredicate(format: "identifier BEGINSWITH %@", "libraryEditor.document.")
         ).firstMatch
         XCTAssertTrue(firstDocument.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText(title + "\n")
+        XCTAssertEqual(name.value as? String, title)
+
         let document = app.buttons.matching(selection).firstMatch
         if !document.exists || !document.isHittable { app.swipeUp() }
         XCTAssertTrue(document.waitForExistence(timeout: 10))
         document.tap()
         XCTAssertTrue(document.isSelected)
-        if !name.exists || !name.isHittable { app.swipeDown() }
-        name.tap()
-        name.typeText(title)
         app.buttons["libraryEditor.save"].tap()
 
         let download = app.sheets["下载向量化模型"].buttons.matching(identifier: "libraryEditor.confirm-download").firstMatch
