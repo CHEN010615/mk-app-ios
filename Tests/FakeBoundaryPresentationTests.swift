@@ -8,6 +8,17 @@ import XCTest
 
 @MainActor
 final class FakeBoundaryPresentationTests: XCTestCase {
+    func testLibraryCanRetryWhenEveryFailedMemberWasCancelled() {
+        // The published Fake does not yet emit this cancellation snapshot from api-v0 §5.2.
+        let cancelled = EmbeddingState(status: Status(code: 49900, retryable: false), doneChunks: nil, totalChunks: nil)
+        let members = ["A", "B"].map { LibraryMember(docId: $0, name: $0, embedding: cancelled) }
+        let partial = LibraryStatus(
+            status: Status(code: 20600, retryable: false), doneDocs: nil, totalDocs: nil, failedDocs: 2
+        )
+        let summary = LibrarySummary(id: "library", name: "资料库", memberCount: 2, status: partial, createdAt: 0, updatedAt: 0)
+        XCTAssertTrue(LibraryDetail(summary: summary, members: members).canRetryFailedMembers)
+    }
+
     func testOpenFailuresUseCoreStatusMessages() async throws {
         let root = try makeWorkspace()
         defer { XCTAssertNoThrow(try FileManager.default.removeItem(at: root)) }

@@ -111,6 +111,10 @@ public struct LibrariesPage: View {
     }
 }
 
+extension LibraryDetail {
+    var canRetryFailedMembers: Bool { summary.status.status.code == 20600 }
+}
+
 private struct LibraryDetailPage: View {
     @Environment(\.dismiss) private var dismiss
     let core: Core
@@ -141,7 +145,7 @@ private struct LibraryDetailPage: View {
             if let detail {
                 Section {
                     CollectionLibraryStatus(state: detail.summary.status)
-                    if detail.members.contains(where: { $0.embedding.status.retryable }) {
+                    if detail.canRetryFailedMembers {
                         Button(collectionText("libraries.retry")) {
                             Task { await change { _ = try await core.libraries().retryFailed(id: id) } }
                         }

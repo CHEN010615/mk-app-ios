@@ -105,6 +105,8 @@ final class SettingsUITests: XCTestCase {
             XCTAssertTrue(result.waitForExistence(timeout: 5), "Expected connection status \(code)")
             XCTAssertFalse(latency.exists)
             if !result.isHittable { app.swipeUp() }
+            if code == "40100" { XCTAssertFalse(app.buttons["重试"].exists) }
+            if code == "42900" { XCTAssertTrue(app.buttons["重试"].exists) }
             attach(app, name: "settings-connection-" + code)
         }
     }

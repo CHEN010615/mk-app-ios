@@ -284,9 +284,9 @@ struct ConversationPage: View {
                     .accessibilityIdentifier("conversation.generating")
             } else if detail.isBusy {
                 ProgressView()
-            } else if detail.retryRequest == nil,
-                      let last = chat.turns.last, last.status.status.retryable, !chat.summary.readOnly {
-                Button(conversationText("conversation.retry-answer")) {
+            } else if !chat.summary.readOnly, let last = chat.turns.last,
+                      (40_000..<60_000).contains(last.status.status.code) {
+                Button(conversationText("conversation.regenerate")) {
                     detail.send(.retryLast, begin: beginAnswer)
                 }
             }

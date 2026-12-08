@@ -49,7 +49,8 @@ private final class CoreRuntime {
             // Exercise the published Fake scenarios without changing the installed user's library.
             testRun = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             secrets = KeychainSecretStore(service: "com.mineknowledge.ios.fake.ui-tests")
-            fakeOptions = FakeOptions(scenario: scenario, speed: 4, persist: false)
+            let speed: Float = ProcessInfo.processInfo.arguments.contains("-MKSlowAnswerUITest") ? 0.2 : 4
+            fakeOptions = FakeOptions(scenario: scenario, speed: speed, persist: false)
         }
         #endif
         do {

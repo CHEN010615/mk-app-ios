@@ -53,6 +53,32 @@ final class ConversationUITests: XCTestCase {
 
 final class ConversationAcceptanceUITests: XCTestCase {
     @MainActor
+    func testRegeneratesPartiallyAnsweredStoppedTurn() {
+        continueAfterFailure = false
+        let app = launch("default", slowAnswer: true)
+        openConversation(in: app)
+        let question = "Please summarize this library."
+        ask(question, in: app, handleConsent: true)
+
+        let answer = app.staticTexts.matching(identifier: "conversation.answer").firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 20))
+        app.buttons["conversation.stop"].tap()
+        XCTAssertTrue(app.staticTexts["已取消"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(answer.label.isEmpty)
+        let regenerate = app.buttons["重新生成"]
+        XCTAssertTrue(regenerate.waitForExistence(timeout: 5))
+        attach("停止后保留部分回答，可重新生成", app: app)
+        regenerate.tap()
+
+        XCTAssertTrue(app.buttons["conversation.stop"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["conversation.stop"].waitForNonExistence(timeout: 90))
+        XCTAssertFalse(app.staticTexts["已取消"].firstMatch.exists)
+        XCTAssertFalse(regenerate.exists)
+        XCTAssertEqual(app.scrollViews.staticTexts.matching(identifier: question).count, 1)
+        XCTAssertFalse(answer.label.isEmpty)
+    }
+
+    @MainActor
     func testMultiTurnConversationAndCitationReader() throws {
         continueAfterFailure = false
         let app = launch("default")
@@ -167,14 +193,16 @@ final class ConversationAcceptanceUITests: XCTestCase {
             let status = app.staticTexts[message].firstMatch
             XCTAssertTrue(status.waitForExistence(timeout: 15), code)
             reveal(status, in: app)
+            XCTAssertTrue(app.buttons["重新生成"].waitForExistence(timeout: 5), code)
             attach("问答状态 \(code) · \(message)", app: app)
         }
     }
 
     @MainActor
-    private func launch(_ scenario: String) -> XCUIApplication {
+    private func launch(_ scenario: String, slowAnswer: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        if slowAnswer { app.launchArguments.append("-MKSlowAnswerUITest") }
         app.launchEnvironment["MK_UI_TEST_SCENARIO"] = scenario
         app.launch()
         return app
