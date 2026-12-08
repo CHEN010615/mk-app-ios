@@ -210,6 +210,11 @@ final class CollectionUITests: XCTestCase {
             NSPredicate(format: "label IN %@", ["浏览", "Browse"])
         ).firstMatch
         XCTAssertTrue(browse.waitForExistence(timeout: 20))
+        let fixtures = pickerItem(["00 B1B Imports-" + run.uuidString], in: app)
+        if fixtures.exists && fixtures.isHittable {
+            tapDirectory(fixtures, in: app)
+            return
+        }
         let onDevice = pickerItem(["在我的 iPhone 上", "我的 iPhone", "我的iPhone", "On My iPhone"], in: app)
         browse.tap()
         if !onDevice.waitForExistence(timeout: 3) {
@@ -223,7 +228,6 @@ final class CollectionUITests: XCTestCase {
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
         tapDirectory(folder, in: app)
 
-        let fixtures = pickerItem(["00 B1B Imports-" + run.uuidString], in: app)
         XCTAssertTrue(fixtures.waitForExistence(timeout: 10))
         tapDirectory(fixtures, in: app)
     }
