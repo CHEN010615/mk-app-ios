@@ -209,8 +209,9 @@ final class CollectionUITests: XCTestCase {
         let browse = app.tabBars["DOC.browsingModeTabBar"].buttons.matching(
             NSPredicate(format: "label IN %@", ["浏览", "Browse"])
         ).firstMatch
-        XCTAssertTrue(browse.waitForExistence(timeout: 20))
-        let fixtures = pickerItem(["00 B1B Imports-" + run.uuidString], in: app)
+        // Files can spend over 25 seconds starting its remote picker before exposing any controls.
+        XCTAssertTrue(browse.waitForExistence(timeout: 60))
+        let fixtures = app.cells.staticTexts["00 B1B Imports-" + run.uuidString].firstMatch
         if fixtures.exists && fixtures.isHittable {
             tapDirectory(fixtures, in: app)
             return
