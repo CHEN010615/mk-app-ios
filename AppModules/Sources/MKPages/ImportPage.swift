@@ -161,6 +161,11 @@ struct ImportPicker: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [kind.contentType], asCopy: false)
+        #if DEBUG && targetEnvironment(simulator)
+        if let run = ProcessInfo.processInfo.environment["MK_UI_TEST_IMPORT_RUN_ID"] {
+            picker.directoryURL = URL.documentsDirectory.appending(path: "B1B Fixtures-" + run, directoryHint: .isDirectory)
+        }
+        #endif
         picker.allowsMultipleSelection = kind == .files
         picker.delegate = context.coordinator
         return picker

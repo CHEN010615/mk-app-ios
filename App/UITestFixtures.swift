@@ -2,10 +2,13 @@
 import UIKit
 
 enum UITestFixtures {
-    static func prepare(runID: String) throws {
+    static func directory(for runID: String) -> URL {
         guard let run = UUID(uuidString: runID) else { preconditionFailure("UI fixture run requires a UUID") }
         // Files can retain a previous installation's bookmark for an identically named fixture folder.
-        let folder = URL.documentsDirectory.appending(path: "B1B Fixtures-" + run.uuidString, directoryHint: .isDirectory)
+        return URL.documentsDirectory.appending(path: "B1B Fixtures-" + run.uuidString, directoryHint: .isDirectory)
+    }
+
+    static func prepare(in folder: URL) throws {
         let paths = ["B1B-Import.pdf", "B1B-Import-Folder/Nested/B1B-Nested.pdf"] + [
             "fake-encrypted", "fake-corrupted", "fake-no-text", "fake-internal", "fake-storage-full", "not-a-pdf",
         ].map { "B1B-Error-Folder/" + $0 + ".pdf" } + [

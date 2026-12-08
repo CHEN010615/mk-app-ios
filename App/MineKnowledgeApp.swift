@@ -67,7 +67,12 @@ private final class CoreRuntime {
                 for key in try secrets.listKeys() { try secrets.delete(key: key) }
                 #if targetEnvironment(simulator)
                 if let runID = ProcessInfo.processInfo.environment["MK_UI_TEST_IMPORT_RUN_ID"] {
-                    try UITestFixtures.prepare(runID: runID)
+                    let directory = UITestFixtures.directory(for: runID)
+                    if ProcessInfo.processInfo.arguments.contains("-MKRemoveImportFixtures") {
+                        try FileManager.default.removeItem(at: directory)
+                    } else {
+                        try UITestFixtures.prepare(in: directory)
+                    }
                 }
                 #endif
             }
