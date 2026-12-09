@@ -25,7 +25,7 @@
 
 core 的对外接口是 App 唯一的依据。**接口以两份东西为准：**
 
-- **编译期的事实**：`mk-core` 发布 tag 里自动生成的 Swift 绑定（模块 `MKCore`，随 SwiftPM 的 `MKCoreFake` product 提供）。本工程依赖的 tag 写在 `Package.resolved` 和 README 里，当前是 `v0.2.0-rc.1`。
+- **编译期的事实**：`mk-core` 发布 tag 里自动生成的 Swift 绑定（模块 `MKCore`，随 SwiftPM 的 `MKCoreFake` product 提供）。本工程依赖的 tag 写在 `Package.resolved` 和 README 里，当前是 `v0.2.0-rc.2`。
 - **语义**：`../MineKnowledge/docs/api-v0.md` 和 `docs/status-codes.md`。
 
 绑定和文档不一致、或文档没说清楚时：**停下来写下来问**（用户或编排者），不按猜测实现。

@@ -4,7 +4,7 @@
 
 ## 本地运行
 
-工程与本地 `AppModules` 包都精确依赖公开 mk-core 的 `v0.2.0-rc.1`，产品为 `MKCoreFake`。Xcode 使用已提交的 `Package.resolved`，首次构建从公开 Release 下载 XCFramework。
+工程与本地 `AppModules` 包都精确依赖公开 mk-core 的 `v0.2.0-rc.2`，产品为 `MKCoreFake`。Xcode 使用已提交的 `Package.resolved`，首次构建从公开 Release 下载 XCFramework。
 
 ```bash
 scripts/check-page-boundary.py
