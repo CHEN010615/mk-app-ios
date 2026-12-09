@@ -171,7 +171,7 @@
 			mainGroup = FA0000000000000000000030;
 			packageReferences = (
 				FA0000000000000000000060 /* AppModules */,
-				FA0000000000000000000064 /* mk-core 0.2.0-rc.1 */,
+				FA0000000000000000000064 /* mk-core 0.2.0-rc.2 */,
 			);
 			productRefGroup = FA0000000000000000000034 /* Products */;
 			projectDirPath = "";
@@ -342,15 +342,15 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		FA0000000000000000000064 /* mk-core 0.2.0-rc.1 */ = {
+		FA0000000000000000000064 /* mk-core 0.2.0-rc.2 */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/CHEN010615/mk-core.git";
-			requirement = {kind = exactVersion; version = "0.2.0-rc.1"; };
+			requirement = {kind = exactVersion; version = "0.2.0-rc.2"; };
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		FA0000000000000000000061 /* MKCoreFake */ = {isa = XCSwiftPackageProductDependency; package = FA0000000000000000000064 /* mk-core 0.2.0-rc.1 */; productName = MKCoreFake; };
+		FA0000000000000000000061 /* MKCoreFake */ = {isa = XCSwiftPackageProductDependency; package = FA0000000000000000000064 /* mk-core 0.2.0-rc.2 */; productName = MKCoreFake; };
 		FA0000000000000000000062 /* MKCoreAdapters */ = {isa = XCSwiftPackageProductDependency; package = FA0000000000000000000060 /* AppModules */; productName = MKCoreAdapters; };
 		FA0000000000000000000063 /* MKPages */ = {isa = XCSwiftPackageProductDependency; package = FA0000000000000000000060 /* AppModules */; productName = MKPages; };
 /* End XCSwiftPackageProductDependency section */

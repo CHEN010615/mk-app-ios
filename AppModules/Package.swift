@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "MKPages", targets: ["MKPages"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/CHEN010615/mk-core.git", exact: "0.2.0-rc.1"),
+        .package(url: "https://github.com/CHEN010615/mk-core.git", exact: "0.2.0-rc.2"),
     ],
     targets: [
         .target(

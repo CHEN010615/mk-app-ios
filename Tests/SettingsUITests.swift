@@ -81,7 +81,7 @@ final class SettingsUITests: XCTestCase {
         if !latency.isHittable { app.swipeUp() }
         attach(app, name: "settings-connection-latency")
 
-        // Public Fake v0.2.0-rc.1 contract in docs/fake-scenarios.md.
+        // Public Fake scenarios in mk-core's docs/fake-scenarios.md.
         let cases = [
             ("fake-api-key-invalid", "API Key 无效", "40100"),
             ("fake-rate-limited", "请求太频繁，请稍后再试", "42900"),

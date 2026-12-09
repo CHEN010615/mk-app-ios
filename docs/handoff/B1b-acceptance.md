@@ -47,7 +47,7 @@ iPhone 17／iOS 27.0 本地和完整 CI 各通过 **51/51**（19 项 UI、32 项
 
 **备份排除。** 在 iPhone 模拟器验证了新建目录、已有目录连续两次启动、资料目录被同名文件占用三个场景。前两种均读回 `isExcludedFromBackup == true`，已有文件仍在。第三种返回 `50001`，正式启动流程显示「无法启动／读取文件失败」。[目录回归测试](../../Tests/CoreDirectoriesTests.swift)
 
-**待 Core 维护者核对。** `MKCoreFake v0.2.0-rc.1` 的向量化取消结果与 api-v0 §5.2 不一致。复现时只用公开接口：导入一份 PDF，创建仅含该文档的库，对其向量化任务调用 `cancelJob`，再用 `getLibrary` 查询并调用 `retryFailed`。
+**rc.1 验收发现。** `MKCoreFake v0.2.0-rc.1` 的向量化取消结果与 api-v0 §5.2 不一致。复现时只用公开接口：导入一份 PDF，创建仅含该文档的库，对其向量化任务调用 `cancelJob`，再用 `getLibrary` 查询并调用 `retryFailed`。
 
 | 取消时机 | 接口约定 | rc.1 实测 |
 | --- | --- | --- |
@@ -55,3 +55,5 @@ iPhone 17／iOS 27.0 本地和完整 CI 各通过 **51/51**（19 项 UI、32 项
 | 前台收到运行状态 `10200` 后取消，并等待任务流结束 | 同上 | 同上 |
 
 App 按库状态 `20600` 显示「重试失败任务」。取消后 rc.1 返回 `20000`，因此在这个场景中用户看不到该按钮。App 的入口条件以含两个已取消成员的公开类型快照验证。实际点击同一入口并重新向量化至就绪的覆盖使用 Fake 的 50002 失败夹具。请 Core 维护者核对取消时成员状态与库汇总的更新，并在修正后的发布版重跑这两个场景。[入口条件测试](../../Tests/FakeBoundaryPresentationTests.swift) · [50002 重试流程](../../Tests/CollectionUITests.swift)
+
+**rc.2 复测。** 排队中和运行中两条路径均通过。Debug 测试夹具通过公开 Core API 执行取消，XCUITest 在正式库详情核对一个失败成员并点击「重试失败任务」。测试确认按钮返回不同于原任务的 ID，且新任务、成员和库最终均为 `20000`。[取消回归测试](../../Tests/CollectionUITests.swift) · [rc.2 发布版](https://github.com/CHEN010615/mk-core/releases/tag/v0.2.0-rc.2)

@@ -9,7 +9,7 @@ import XCTest
 @MainActor
 final class FakeBoundaryPresentationTests: XCTestCase {
     func testLibraryCanRetryWhenEveryFailedMemberWasCancelled() {
-        // The published Fake does not yet emit this cancellation snapshot from api-v0 §5.2.
+        // Every cancelled member must remain eligible for the library-specific retry.
         let cancelled = EmbeddingState(status: Status(code: 49900, retryable: false), doneChunks: nil, totalChunks: nil)
         let members = ["A", "B"].map { LibraryMember(docId: $0, name: $0, embedding: cancelled) }
         let partial = LibraryStatus(
