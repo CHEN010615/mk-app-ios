@@ -21,7 +21,7 @@ xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
 
 推送和 PR 运行单元测试与两项 UI 冒烟测试。完整的系统文件选择器、问答、历史和模型切换测试由 `ios-ui-full` 运行；将草稿 PR 标记为待评审时会测试该提交，也可手动选择提交所在分支运行。完整结果包包含 XCTest 截图。
 
-真机验证结果和复验决定见 [B1b 验收交接说明](docs/handoff/B1b-acceptance.md)。导入、建库、检索与 PDF 定位、多轮问答、删除后的历史、模型切换及失败状态码的图片见 [模拟器截图索引](docs/verification/b1b/README.md)。
+真机验证结果和复验决定见 [B1b 验收交接说明](docs/handoff/B1b-acceptance.md)。
 
 ## 工程边界
 
