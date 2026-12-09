@@ -94,11 +94,17 @@ final class SettingsUITests: XCTestCase {
             ("fake-network-interrupted", "连接中断", "50401"),
             ("fake-tls-error", "无法验证服务器的安全证书", "52600"),
         ]
+        let keyboard = app.keyboards.firstMatch
         var current = "test-model"
         for (input, message, code) in cases {
             if !model.isHittable { app.swipeDown() }
+            XCTAssertTrue(model.wait(for: \.isEnabled, toEqual: true, timeout: 5))
             model.tap()
+            // Each connection test dismisses the keyboard, so confirm focus before sending keystrokes.
+            if !keyboard.waitForExistence(timeout: 3) { model.tap() }
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Expected keyboard for connection status \(code)")
             model.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + input)
+            XCTAssertEqual(model.value as? String, input)
             current = input
             submitConnectionTest(test, in: app)
             let result = app.staticTexts[message]
