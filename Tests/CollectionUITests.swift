@@ -151,6 +151,58 @@ final class CollectionUITests: XCTestCase {
         }
     }
 
+    #if targetEnvironment(simulator)
+    @MainActor
+    func testRetriesEmbeddingCancelledWhileQueued() throws {
+        try assertCancelledEmbeddingCanRetry(timing: "queued", initialCode: 10300)
+    }
+
+    @MainActor
+    func testRetriesEmbeddingCancelledWhileRunning() throws {
+        try assertCancelledEmbeddingCanRetry(timing: "running", initialCode: 10200)
+    }
+
+    @MainActor
+    private func assertCancelledEmbeddingCanRetry(timing: String, initialCode: Int) throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "empty"
+        app.launchEnvironment["MK_UI_TEST_EMBED_CANCELLATION"] = timing
+        app.launch()
+
+        let original = app.staticTexts["a9.original-job"]
+        XCTAssertTrue(original.waitForExistence(timeout: 60))
+        XCTAssertEqual(original.label, "\(initialCode) → 49900, retryable=false")
+        let originalID = try XCTUnwrap(original.value as? String)
+        XCTAssertFalse(originalID.isEmpty)
+
+        openTab("向量库", in: app)
+        let library = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "libraries.row.", "A9 取消向量化")
+        ).firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 15))
+        library.tap()
+        let cancelled = app.staticTexts["libraries.member-status.49900"]
+        XCTAssertTrue(cancelled.waitForExistence(timeout: 15))
+        XCTAssertEqual(cancelled.label, "已取消")
+        XCTAssertTrue(app.staticTexts["1 个文档向量化失败"].exists)
+
+        let replacement = app.staticTexts["a9.retry-job"]
+        XCTAssertFalse(replacement.exists)
+        let retry = app.buttons["重试失败任务"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10))
+        retry.tap()
+        XCTAssertTrue(app.staticTexts["就绪"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["libraries.member-status.20000"].waitForExistence(timeout: 10))
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 10))
+
+        XCTAssertTrue(replacement.wait(for: \.label, toEqual: "20000", timeout: 10))
+        let replacementID = try XCTUnwrap(replacement.value as? String)
+        XCTAssertFalse(replacementID.isEmpty)
+        XCTAssertNotEqual(replacementID, originalID)
+    }
+    #endif
+
     @MainActor
     private func createLibrary(_ title: String, in app: XCUIApplication, selecting selection: NSPredicate) {
         openTab("向量库", in: app)

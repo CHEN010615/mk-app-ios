@@ -2,6 +2,19 @@ import MKCore
 import MKCoreAdapters
 import SwiftUI
 
+#if DEBUG && targetEnvironment(simulator)
+private struct EmbeddingRetryUITestKey: EnvironmentKey {
+    static let defaultValue: (@MainActor @Sendable (String?) -> Void)? = nil
+}
+
+public extension EnvironmentValues {
+    var observeEmbeddingRetryForUITest: (@MainActor @Sendable (String?) -> Void)? {
+        get { self[EmbeddingRetryUITestKey.self] }
+        set { self[EmbeddingRetryUITestKey.self] = newValue }
+    }
+}
+#endif
+
 public struct LibrariesPage: View {
     let core: Core
     @State private var summaries: [LibrarySummary]?
@@ -117,6 +130,9 @@ extension LibraryDetail {
 
 private struct LibraryDetailPage: View {
     @Environment(\.dismiss) private var dismiss
+    #if DEBUG && targetEnvironment(simulator)
+    @Environment(\.observeEmbeddingRetryForUITest) private var observeEmbeddingRetry
+    #endif
     let core: Core
     let id: String
 
@@ -147,7 +163,16 @@ private struct LibraryDetailPage: View {
                     CollectionLibraryStatus(state: detail.summary.status)
                     if detail.canRetryFailedMembers {
                         Button(collectionText("libraries.retry")) {
-                            Task { await change { _ = try await core.libraries().retryFailed(id: id) } }
+                            Task {
+                                await change {
+                                    let retried = try await core.libraries().retryFailed(id: id)
+                                    #if DEBUG && targetEnvironment(simulator)
+                                    observeEmbeddingRetry?(retried.embedJob)
+                                    #else
+                                    _ = retried
+                                    #endif
+                                }
+                            }
                         }
                         .disabled(working)
                     }

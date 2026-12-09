@@ -16,6 +16,14 @@ struct MineKnowledgeApp: App {
                 fileSource: { PickerFileSource(url: $0) },
                 folderSource: { PickerFolderSource(url: $0) }
             )
+                #if DEBUG && targetEnvironment(simulator)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if let fixture = runtime.embeddingCancellation { fixture.diagnostics }
+                }
+                .environment(\.observeEmbeddingRetryForUITest, { id in
+                    runtime.embeddingCancellation?.retryID = id
+                })
+                #endif
                 .environment(\.beginConversationAnswer, { jobs in
                     let grant = BackgroundGrant(jobs: jobs)
                     return { grant.end() }
@@ -36,6 +44,9 @@ private final class CoreRuntime {
     private var core: Core?
     private var inBackground = false
     private var transition: Task<Void, Never>?
+    #if DEBUG && targetEnvironment(simulator)
+    var embeddingCancellation: UITestEmbeddingCancellation?
+    #endif
 
     func start() async {
         guard !started else { return }
@@ -49,7 +60,10 @@ private final class CoreRuntime {
             // Exercise the published Fake scenarios without changing the installed user's library.
             testRun = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             secrets = KeychainSecretStore(service: "com.mineknowledge.ios.fake.ui-tests")
-            let speed: Float = ProcessInfo.processInfo.arguments.contains("-MKSlowAnswerUITest") ? 0.2 : 4
+            var speed: Float = ProcessInfo.processInfo.arguments.contains("-MKSlowAnswerUITest") ? 0.2 : 4
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["MK_UI_TEST_EMBED_CANCELLATION"] != nil { speed = 1 }
+            #endif
             fakeOptions = FakeOptions(scenario: scenario, speed: speed, persist: false)
         }
         #endif
@@ -83,6 +97,16 @@ private final class CoreRuntime {
                 backgroundScheduler: ForegroundOnlyScheduler(),
                 sourceResolver: BookmarkSourceResolver()
             )
+            #if DEBUG && targetEnvironment(simulator)
+            if let testRun, let value = ProcessInfo.processInfo.environment["MK_UI_TEST_EMBED_CANCELLATION"] {
+                guard let timing = UITestEmbeddingCancellation.Timing(rawValue: value) else {
+                    preconditionFailure("Invalid A9 cancellation timing")
+                }
+                embeddingCancellation = try await UITestEmbeddingCancellation.prepare(
+                    core: opened, timing: timing, directory: testRun
+                )
+            }
+            #endif
             core = opened
             let jobs = opened.jobs()
             let changes = opened.watchChanges().events()
@@ -133,6 +157,9 @@ private final class CoreRuntime {
 
     private func updateIdleTimer(_ jobs: JobService) async throws {
         let current = try await jobs.listJobs()
+        #if DEBUG && targetEnvironment(simulator)
+        embeddingCancellation?.jobs = current
+        #endif
         UIApplication.shared.isIdleTimerDisabled = !inBackground && current.contains { job in
             guard job.state.status.code == 10200 else { return false }
             switch job.kind {
