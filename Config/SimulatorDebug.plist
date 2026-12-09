@@ -4,6 +4,21 @@
 <dict>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<!-- Verbose XCTest accessibility logs can block the app's main thread on stdout in UI CI. -->
+	<key>OSLogPreferences</key>
+	<dict>
+		<key>com.apple.dt.xctest</key>
+		<dict>
+			<key>Default</key>
+			<dict>
+				<key>Level</key>
+				<dict>
+					<key>Enable</key>
+					<string>Off</string>
+				</dict>
+			</dict>
+		</dict>
+	</dict>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 </dict>
