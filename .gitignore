@@ -26,6 +26,7 @@
 xcuserdata/
 *.xcuserstate
 /.build/
+/AppModules/.build/
 /.swiftpm/
 /DerivedData/
 /Vendor/MKCoreFake/

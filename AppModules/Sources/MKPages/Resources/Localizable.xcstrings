@@ -1,0 +1,440 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "launch.core-version": {
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "核心版本" } }
+      }
+    },
+    "launch.error": {
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无法启动" } }
+      }
+    },
+    "launch.loading": {
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "正在启动" } }
+      }
+    },
+    "launch.title": {
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "MineKnowledge" } }
+      }
+    },
+    "status.10000": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "尚未开始" } }
+      }
+    },
+    "status.10100": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "排队中" } }
+      }
+    },
+    "status.10200": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "进行中" } }
+      }
+    },
+    "status.10300": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已暂停，回到 App 后继续" } }
+      }
+    },
+    "status.10301": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "等待其他任务完成" } }
+      }
+    },
+    "status.20000": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "完成" } }
+      }
+    },
+    "status.20400": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "还没有文档" } }
+      }
+    },
+    "status.20600": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "部分文档向量化失败" } }
+      }
+    },
+    "status.20800": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已存在，已跳过" } }
+      }
+    },
+    "status.40000": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "输入不正确" } }
+      }
+    },
+    "status.40001": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "向量库里还没有文档" } }
+      }
+    },
+    "status.40002": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这个模型的上下文太短" } }
+      }
+    },
+    "status.40100": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "API Key 无效" } }
+      }
+    },
+    "status.40101": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请先设置 API Key" } }
+      }
+    },
+    "status.40300": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "不能执行这个操作" } }
+      }
+    },
+    "status.40301": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有访问这个文件的权限" } }
+      }
+    },
+    "status.40302": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请先确认联网提示" } }
+      }
+    },
+    "status.40303": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "向量库已删除，对话只读" } }
+      }
+    },
+    "status.40400": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "内容不存在或已删除" } }
+      }
+    },
+    "status.40401": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "厂商找不到这个模型" } }
+      }
+    },
+    "status.40402": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请先选择模型" } }
+      }
+    },
+    "status.40403": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请先下载向量化模型" } }
+      }
+    },
+    "status.40900": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "名称已存在" } }
+      }
+    },
+    "status.40901": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已有同类任务在进行" } }
+      }
+    },
+    "status.40902": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "上一个回答还在生成" } }
+      }
+    },
+    "status.41000": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请重新选择文件" } }
+      }
+    },
+    "status.41500": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "不是 PDF 文件" } }
+      }
+    },
+    "status.42200": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "文件已损坏" } }
+      }
+    },
+    "status.42201": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "文件已加密，暂不支持" } }
+      }
+    },
+    "status.42202": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "扫描版 PDF，没有可提取的文字" } }
+      }
+    },
+    "status.42300": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "操作失败" } }
+      }
+    },
+    "status.42500": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "任务还没完成" } }
+      }
+    },
+    "status.42900": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请求太频繁，请稍后再试" } }
+      }
+    },
+    "status.45100": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "厂商拒绝了这个请求" } }
+      }
+    },
+    "status.49900": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已取消" } }
+      }
+    },
+    "status.49901": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "未处理" } }
+      }
+    },
+    "status.50000": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "出现内部错误" } }
+      }
+    },
+    "status.50001": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "读取文件失败" } }
+      }
+    },
+    "status.50002": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "向量化失败" } }
+      }
+    },
+    "status.50003": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "数据已损坏" } }
+      }
+    },
+    "status.50004": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "模型文件校验失败，请重新下载" } }
+      }
+    },
+    "status.50200": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "厂商返回错误" } }
+      }
+    },
+    "status.50201": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "模型下载失败" } }
+      }
+    },
+    "status.50300": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "厂商服务暂时不可用" } }
+      }
+    },
+    "status.50301": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无法连接网络" } }
+      }
+    },
+    "status.50302": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "请先解锁设备" } }
+      }
+    },
+    "status.50303": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "文件还没下载到本机" } }
+      }
+    },
+    "status.50400": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "网络超时" } }
+      }
+    },
+    "status.50401": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "连接中断" } }
+      }
+    },
+    "status.50700": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "存储空间不足" } }
+      }
+    },
+    "status.50701": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "内存不足" } }
+      }
+    },
+    "status.52600": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无法验证服务器的安全证书" } }
+      }
+    },
+    "status.http.103": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已暂停" } }
+      }
+    },
+    "status.http.204": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "没有内容" } }
+      }
+    },
+    "status.http.206": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "部分完成" } }
+      }
+    },
+    "status.http.401": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "身份验证失败" } }
+      }
+    },
+    "status.http.409": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "操作发生冲突" } }
+      }
+    },
+    "status.http.410": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "内容已失效" } }
+      }
+    },
+    "status.http.415": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "不支持此文件格式" } }
+      }
+    },
+    "status.http.422": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无法处理此内容" } }
+      }
+    },
+    "status.http.423": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "内容暂时无法使用" } }
+      }
+    },
+    "status.http.499": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "操作已取消" } }
+      }
+    },
+    "status.http.502": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "外部服务出错" } }
+      }
+    },
+    "status.http.503": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "暂时不可用" } }
+      }
+    },
+    "status.http.507": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "可用资源不足" } }
+      }
+    },
+    "status.class.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "尚未完成" } }
+      }
+    },
+    "status.class.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "完成" } }
+      }
+    },
+    "status.class.4": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "需要处理后才能继续" } }
+      }
+    },
+    "status.class.5": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "操作失败" } }
+      }
+    }
+  },
+  "version": "1.0"
+}
