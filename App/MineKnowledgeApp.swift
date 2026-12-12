@@ -97,6 +97,11 @@ private final class CoreRuntime {
                 backgroundScheduler: ForegroundOnlyScheduler(),
                 sourceResolver: BookmarkSourceResolver()
             )
+            #if DEBUG
+            if let testRun, ProcessInfo.processInfo.arguments.contains("-MKFirstChatUITest") {
+                try await UITestFixtures.prepareFirstChat(core: opened, directory: testRun)
+            }
+            #endif
             #if DEBUG && targetEnvironment(simulator)
             if let testRun, let value = ProcessInfo.processInfo.environment["MK_UI_TEST_EMBED_CANCELLATION"] {
                 guard let timing = UITestEmbeddingCancellation.Timing(rawValue: value) else {

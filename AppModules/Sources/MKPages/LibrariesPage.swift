@@ -60,8 +60,6 @@ public struct LibrariesPage: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(collectionText("libraries.title"))
-        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { creating = true } label: {

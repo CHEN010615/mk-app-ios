@@ -45,6 +45,7 @@ struct HistoryPage: View {
         }
         .disabled(deleting)
         .navigationTitle(conversationText("history.title"))
+        .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(
             conversationText("history.confirm-delete"),
             isPresented: confirmingDeletion,

@@ -2,6 +2,234 @@ import XCTest
 
 final class SettingsUITests: XCTestCase {
     @MainActor
+    func testNativeTabBarKeepsAllDestinationsAvailable() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 15))
+        for title in ["资料", "历史", "设置", "问答"] {
+            let button = bar.buttons[title]
+            XCTAssertTrue(button.isHittable)
+            XCTAssertEqual(button.label, title)
+        }
+        let collection = bar.buttons["资料"]
+        let settings = bar.buttons["设置"]
+        XCTAssertEqual(bar.buttons["问答"].frame.width, bar.buttons["历史"].frame.width, accuracy: 1)
+        collection.tap()
+        collection.press(forDuration: 0.2, thenDragTo: settings)
+        XCTAssertTrue(settings.isSelected)
+        let frame = bar.frame
+        app.swipeUp()
+        XCTAssertEqual(bar.frame, frame)
+        XCTAssertTrue(bar.buttons["问答"].isHittable)
+    }
+
+    @MainActor
+    func testSettingsIsIndependentAndPreservesNavigation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        let ask = app.tabBars.buttons["问答"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 15))
+        XCTAssertTrue(ask.isSelected)
+        XCTAssertTrue(app.segmentedControls["ask.mode"].buttons["不联网检索"].isSelected)
+        XCTAssertFalse(app.navigationBars.buttons["home.settings"].exists)
+        openSettings(app)
+        app.buttons["settings-providers"].tap()
+        let model = app.buttons["settings-default-model"]
+        XCTAssertTrue(model.waitForExistence(timeout: 10))
+        app.tabBars.buttons["历史"].tap()
+        XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["设置"].tap()
+        XCTAssertTrue(model.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAskPositionMovesAndPersists() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        let collection = app.tabBars.buttons["资料"]
+        XCTAssertTrue(collection.waitForExistence(timeout: 15))
+        collection.tap()
+        let libraries = app.segmentedControls["collection.section"].buttons["向量库"]
+        libraries.tap()
+        openSettings(app)
+        let side = app.segmentedControls["settings.ask-position"]
+        XCTAssertTrue(side.waitForExistence(timeout: 10))
+        let left = side.buttons["偏左"]
+        let right = side.buttons["偏右"]
+        let initiallyLeft = left.isSelected
+        let original = initiallyLeft ? left : right
+        let opposite = initiallyLeft ? right : left
+        addTeardownBlock { @MainActor in
+            if !original.exists {
+                app.launch()
+                app.tabBars.buttons["设置"].tap()
+            }
+            original.tap()
+        }
+        for option in [opposite, original, opposite] {
+            option.tap()
+            XCTAssertTrue(option.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            XCTAssertTrue(app.tabBars.buttons["设置"].isSelected)
+            let ask = app.tabBars.buttons["问答"]
+            let history = app.tabBars.buttons["历史"]
+            let settings = app.tabBars.buttons["设置"]
+            let ordered = left.isSelected ? [ask, collection, history, settings] : [collection, history, settings, ask]
+            let spacing = history.frame.midX - collection.frame.midX
+            XCTAssertGreaterThan(spacing, 44)
+            for (first, second) in zip(ordered, ordered.dropFirst()) {
+                XCTAssertEqual(second.frame.midX - first.frame.midX, spacing, accuracy: 1)
+                XCTAssertEqual(second.frame.width, first.frame.width, accuracy: 1)
+            }
+            attach(app, name: option.label)
+        }
+        collection.tap()
+        XCTAssertTrue(libraries.isSelected)
+        for name in ["问答", "历史", "设置"] {
+            let tab = app.tabBars.buttons[name]
+            tab.tap()
+            XCTAssertTrue(tab.isSelected)
+            attach(app, name: "换位后 · " + tab.label)
+        }
+        let ask = app.tabBars.buttons["问答"]
+        let settings = app.tabBars.buttons["设置"]
+        settings.press(forDuration: 0.3, thenDragTo: ask)
+        XCTAssertTrue(ask.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        ask.press(forDuration: 0.3, thenDragTo: settings)
+        XCTAssertTrue(settings.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        app.terminate()
+        app.launch()
+        openSettings(app)
+        XCTAssertTrue(opposite.isSelected)
+        let askOnLeft = app.tabBars.buttons["问答"].frame.midX < app.tabBars.buttons["资料"].frame.midX
+        XCTAssertEqual(askOnLeft, !initiallyLeft)
+    }
+
+    @MainActor
+    func testOnlyOneDestinationIsSelected() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        let tabs = ["资料", "历史", "设置", "问答"].map { app.tabBars.buttons[$0] }
+        XCTAssertTrue(tabs[3].waitForExistence(timeout: 15))
+        for (step, index) in [0, 1, 2, 3, 3, 0].enumerated() {
+            tabs[index].tap()
+            XCTAssertEqual(tabs.filter(\.isSelected).map(\.label), [tabs[index].label])
+            if index == 0 {
+                let libraries = app.segmentedControls["collection.section"].buttons["向量库"]
+                if step == 0 { libraries.tap() }
+                XCTAssertTrue(libraries.isSelected)
+                XCTAssertTrue(app.buttons["libraries.create"].waitForExistence(timeout: 5))
+            }
+        }
+    }
+
+    @MainActor
+    func testCompactHeadersAndGlassSelection() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        let ask = app.tabBars.buttons["问答"]
+        let collection = app.tabBars.buttons["资料"]
+        let history = app.tabBars.buttons["历史"]
+        let settings = app.tabBars.buttons["设置"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 15))
+        for (tab, title) in [(ask, "问答"), (collection, "资料"), (history, "历史记录"), (settings, "设置")] {
+            tab.tap()
+            let header = app.navigationBars[title]
+            XCTAssertTrue(header.waitForExistence(timeout: 5))
+            attach(app, name: title)
+            XCTAssertLessThan(header.frame.height, 80, "首页只占一行导航栏")
+            XCTAssertTrue(tab.isSelected)
+        }
+        for tab in [ask, collection, ask, settings] {
+            tab.tap()
+            XCTAssertTrue(tab.isSelected)
+        }
+        settings.press(forDuration: 0.3, thenDragTo: ask)
+        XCTAssertTrue(ask.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        ask.press(forDuration: 0.3, thenDragTo: collection)
+        XCTAssertTrue(collection.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertTrue(app.segmentedControls["collection.section"].exists)
+    }
+
+    @MainActor
+    func testTabFlickCarriesMomentumButPausingStopsIt() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        let collection = app.tabBars.buttons["资料"]
+        let history = app.tabBars.buttons["历史"]
+        XCTAssertTrue(collection.waitForExistence(timeout: 15))
+        collection.tap()
+        // 两次都在分界线前松开，只有立即松手才应滑入相邻项。
+        func drag(_ tab: XCUIElement, by fraction: CGFloat, hold: TimeInterval) {
+            let start = tab.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: tab.frame.width * fraction, dy: 0))
+            start.press(forDuration: 0.25, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: hold)
+        }
+        drag(collection, by: 0.4, hold: 0.4)
+        XCTAssertTrue(collection.isSelected)
+        drag(collection, by: 0.4, hold: 0)
+        XCTAssertTrue(history.wait(for: \.isSelected, toEqual: true, timeout: 3))
+        drag(history, by: -0.4, hold: 0)
+        XCTAssertTrue(collection.wait(for: \.isSelected, toEqual: true, timeout: 3))
+    }
+
+    @MainActor
+    func testLargeTextNavigation() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let ask = app.tabBars.buttons["问答"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 15))
+        attach(app, name: "大字号 · 问答")
+        let query = app.textFields["search.query"]
+        query.tap()
+        query.typeText("PDF")
+        let submit = app.buttons["search.submit"]
+        XCTAssertTrue(submit.isHittable)
+        submit.tap()
+        let hits = app.buttons.matching(identifier: "search.hit")
+        XCTAssertTrue(hits.firstMatch.waitForExistence(timeout: 15))
+        // List 仅向辅助功能暴露已经加载的行，滚到底部后再取最后一项。
+        var last: XCUIElement { hits.element(boundBy: hits.count - 1) }
+        let inputTop = query.frame.minY
+        for _ in 0..<12 {
+            if last.frame.maxY <= inputTop { break }
+            app.swipeUp(velocity: .fast)
+        }
+        XCTAssertLessThanOrEqual(last.frame.maxY, inputTop)
+        XCTAssertTrue(last.isHittable)
+        attach(app, name: "大字号 · 最后一条命中")
+        // 单行命中在最大字号下可能比可视区域还高，点击行尾的正文。
+        last.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
+        XCTAssertTrue(app.otherElements["reader.pdf"].firstMatch.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["联网问答"].isHittable)
+        app.buttons["联网问答"].tap()
+        XCTAssertTrue(app.buttons["conversation.library"].firstMatch.waitForExistence(timeout: 5))
+        app.tabBars.buttons["资料"].tap()
+        app.buttons["向量库"].tap()
+        XCTAssertTrue(app.buttons["libraries.create"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["设置"].tap()
+        attach(app, name: "大字号 · 设置")
+        XCTAssertTrue(app.buttons["偏左"].isHittable)
+        XCTAssertTrue(app.buttons["偏右"].isHittable)
+    }
+
+    @MainActor
     func testShowsLinkedCoreVersionAndBothSettingsSections() {
         let app = XCUIApplication()
         app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
@@ -143,7 +371,7 @@ final class SettingsUITests: XCTestCase {
 
     @MainActor
     private func openSettings(_ app: XCUIApplication) {
-        let settings = app.buttons["home.settings"]
+        let settings = app.tabBars.buttons["设置"]
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
     }

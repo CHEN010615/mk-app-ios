@@ -6,7 +6,7 @@ final class LaunchSmokeTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
         app.launch()
-        let settings = app.buttons["home.settings"]
+        let settings = app.tabBars.buttons["设置"]
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
 

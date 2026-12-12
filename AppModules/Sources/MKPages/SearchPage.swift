@@ -3,7 +3,11 @@ import MKCore
 import MKCoreAdapters
 import SwiftUI
 
-struct SearchPage: View {
+struct AskPage: View {
+    private enum Mode { case offline, online }
+
+    @State private var mode = Mode.offline
+    @State private var creatingChat = false
     let core: Core
     @State private var libraries: [LibrarySummary] = []
     @State private var libraryID: String?
@@ -22,6 +26,27 @@ struct SearchPage: View {
     private var canSearch: Bool { libraryID != nil && !enteredQuery.isEmpty && !searching }
 
     var body: some View {
+        VStack(spacing: 0) {
+            WorkspacePicker(title: pageText("tab.ask"), selection: $mode, choices: [
+                (pageText("search.title"), .offline),
+                (pageText("ask.online"), .online)
+            ])
+            .disabled(creatingChat)
+            .accessibilityIdentifier("ask.mode")
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+
+            switch mode {
+            case .offline: localSearch
+            case .online: ChatsPage(core: core, creating: $creatingChat)
+            }
+        }
+        .navigationTitle(pageText("tab.ask"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: mode) { keyboard = false }
+    }
+
+    private var localSearch: some View {
         List {
             Section {
                 if let listError {
@@ -39,27 +64,18 @@ struct SearchPage: View {
                     .disabled(searching)
                     .accessibilityIdentifier("search.library")
                 }
-                HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(pageText("search.prompt"), text: $query)
-                        .focused($keyboard)
-                        .submitLabel(.search)
-                        .onSubmit { if canSearch { Task { await submit() } } }
-                        .accessibilityIdentifier("search.query")
-                    Button { Task { await submit() } } label: {
-                        Image(systemName: "arrow.right.circle.fill").font(.title2)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(pageText("search.submit"))
-                    .accessibilityIdentifier("search.submit")
-                    .disabled(!canSearch)
-                }
             }
             if searching {
                 ProgressView(pageText("search.running"))
             } else if let searchError {
                 SearchFailure(status: searchError) { Task { await submit() } }
+                if searchError.code == 40001 {
+                    Text(pageText("search.empty-library")).foregroundStyle(.secondary)
+                }
             } else if let result {
+                Text(verbatim: result.query)
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 if result.coverage.semanticDocs < result.coverage.totalDocs {
                     SearchCoverageNotice(core: core).id(result.searchId)
                 }
@@ -73,9 +89,14 @@ struct SearchPage: View {
                         SearchHitRow(core: core, hit: hit)
                     }
                 }
+            } else if libraryID != nil {
+                Label(pageText("search.local"), systemImage: "lock")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(pageText("search.title"))
+        .listStyle(.plain)
+        .safeAreaInset(edge: .bottom, spacing: 0) { composer }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: enteredQuery) { clearVisibleSearch() }
         .onChange(of: libraryID) { clearVisibleSearch() }
@@ -95,6 +116,32 @@ struct SearchPage: View {
                 if !Task.isCancelled { listError = pageError(error) }
             }
         }
+    }
+
+    private var composer: some View {
+        HStack(spacing: 8) {
+            DismissKeyboardButton(focused: $keyboard)
+            TextField(pageText("search.prompt"), text: $query)
+                .focused($keyboard)
+                .submitLabel(.search)
+                .onSubmit { if canSearch { Task { await submit() } } }
+                .accessibilityIdentifier("search.query")
+                .padding(.leading, 14)
+                .frame(minHeight: 44)
+            Button(pageText("search.submit")) { Task { await submit() } }
+                .foregroundStyle(canSearch ? Color(uiColor: .systemBackground) : .secondary)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .fixedSize()
+                .accessibilityIdentifier("search.submit")
+                .disabled(!canSearch)
+        }
+        .padding(6)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Color(uiColor: .systemBackground))
     }
 
     private func clearVisibleSearch() {

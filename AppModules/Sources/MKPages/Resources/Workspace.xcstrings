@@ -1,12 +1,32 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "action.done": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
     "action.retry": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "重试"
+          }
+        }
+      }
+    },
+    "ask.online": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联网问答"
           }
         }
       }
@@ -41,12 +61,22 @@
         }
       }
     },
+    "search.empty-library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请到「资料」的向量库详情添加文档"
+          }
+        }
+      }
+    },
     "search.hits": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "命中片段"
+            "value": "本机命中的原文"
           }
         }
       }
@@ -71,6 +101,16 @@
         }
       }
     },
+    "search.local": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在本机查找，显示匹配的原文"
+          }
+        }
+      }
+    },
     "search.no-hits": {
       "localizations": {
         "zh-Hans": {
@@ -86,7 +126,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "先在「向量库」中建库"
+            "value": "先到「资料」导入 PDF，再到「向量库」建库"
           }
         }
       }
@@ -151,22 +191,22 @@
         }
       }
     },
-    "tab.chats": {
+    "tab.ask": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对话"
+            "value": "问答"
           }
         }
       }
     },
-    "tab.documents": {
+    "tab.collection": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文档"
+            "value": "资料"
           }
         }
       }
@@ -177,26 +217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "历史"
-          }
-        }
-      }
-    },
-    "tab.libraries": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "向量库"
-          }
-        }
-      }
-    },
-    "tab.search": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检索"
           }
         }
       }

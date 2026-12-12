@@ -29,7 +29,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择向量库"
+            "value": "选择向量库，新建对话"
           }
         }
       }
@@ -41,6 +41,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "切换模型"
+          }
+        }
+      }
+    },
+    "conversation.configure": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请前往「设置」中的「三方模型」完成配置"
           }
         }
       }
@@ -122,6 +133,17 @@
         }
       }
     },
+    "conversation.library-title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联网问答 · %@"
+          }
+        }
+      }
+    },
     "conversation.new": {
       "extractionState": "manual",
       "localizations": {
@@ -129,17 +151,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "新建对话"
-          }
-        }
-      }
-    },
-    "conversation.no-library": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "先创建一个向量库"
           }
         }
       }
@@ -261,6 +272,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止生成"
+          }
+        }
+      }
+    },
+    "conversation.switch-missing-model": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在右上角的对话菜单中选择「切换模型」"
           }
         }
       }

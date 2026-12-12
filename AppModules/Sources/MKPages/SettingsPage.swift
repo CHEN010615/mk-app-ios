@@ -3,10 +3,24 @@ import SwiftUI
 
 struct SettingsPage: View {
     let core: Core
+    @Binding var askOnLeft: Bool
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                Text(settingsText("general.title")).font(.headline)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(settingsText("general.position"))
+                    WorkspacePicker(title: settingsText("general.position"), selection: $askOnLeft, choices: [
+                        (settingsText("general.left"), true),
+                        (settingsText("general.right"), false)
+                    ])
+                    .accessibilityIdentifier("settings.ask-position")
+                    Text(settingsText("general.position-detail"))
+                        .foregroundStyle(.secondary)
+                        .font(.footnote)
+                }
+                Text(settingsText("models.title")).font(.headline).padding(.top, 8)
                 NavigationLink {
                     SettingsProvidersPage(core: core)
                 } label: {
@@ -25,6 +39,7 @@ struct SettingsPage: View {
                 }
                 .accessibilityIdentifier("settings-embedding")
 
+                Text(settingsText("about.title")).font(.headline).padding(.top, 8)
                 HStack(spacing: 12) {
                     Text(settingsText("about.version"))
                     Spacer()
@@ -39,7 +54,7 @@ struct SettingsPage: View {
             .padding(20)
         }
         .navigationTitle(settingsText("title"))
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func settingsEntry(title: String, detail: String, icon: String) -> some View {

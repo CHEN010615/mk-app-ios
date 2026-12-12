@@ -145,6 +145,7 @@ final class ConversationDetail {
     func switchModel(_ model: ModelRef) async throws {
         let summary = try await core.chats().switchModel(id: id, model: model)
         chat?.summary = summary
+        if failure?.code == 40402 { failure = nil }
     }
 
     func observeSourceChanges() async {
@@ -189,12 +190,16 @@ final class ConversationDetail {
 
     private func consume(_ stream: AnswerStream, replacingLast: Bool, observer: UUID?) async throws {
         for try await event in stream.events() {
-            guard !Task.isCancelled, observer == observerID else { return }
+            // 历史页可在回答期间删除本会话，此后不再显示流中的事件。
+            guard !Task.isCancelled, observer == observerID, var current = chat else { return }
             switch event {
             case let .started(turnID, question):
-                if replacingLast { chat?.turns.removeLast() }
+                if replacingLast {
+                    current.turns.removeLast()
+                    chat = current
+                }
                 var active = LiveTurn(id: turnID, question: question)
-                if let persisted = chat?.turns.first(where: { $0.id == turnID }) {
+                if let persisted = current.turns.first(where: { $0.id == turnID }) {
                     active.citations = persisted.citations
                 }
                 live = active
@@ -211,9 +216,6 @@ final class ConversationDetail {
                     live = active
                 }
             case .finished(let turn):
-                guard var current = chat else {
-                    preconditionFailure("Finished requires a loaded conversation")
-                }
                 if let index = current.turns.firstIndex(where: { $0.id == turn.id }) {
                     current.turns[index] = turn
                 } else {
@@ -233,6 +235,10 @@ final class ConversationDetail {
 
     private func show(_ error: Error, retry: Request? = nil) {
         let status = pageError(error)
+        if status.code == 40400 {
+            chat = nil
+            live = nil
+        }
         failure = status
         retryRequest = status.retryable ? retry : nil
     }
