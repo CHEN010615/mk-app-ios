@@ -70,17 +70,22 @@ final class ConversationAcceptanceUITests: XCTestCase {
         XCTAssertTrue(answer.waitForExistence(timeout: 15))
         let partial = answer.label
         XCTAssertFalse(partial.isEmpty)
-        attach("生成中可停止", app: app)
+        let stop = app.buttons["conversation.stop"]
+        XCTAssertTrue(stop.exists)
         app.tabBars.buttons["设置"].tap()
         XCTAssertTrue(app.staticTexts["mkcore.version"].waitForExistence(timeout: 5))
         app.tabBars.buttons["问答"].tap()
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
         XCTAssertTrue(answer.label.hasPrefix(partial))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 90))
+        let completed = answer.label
+        XCTAssertTrue(completed.hasPrefix(partial))
+        XCTAssertGreaterThan(completed.count, partial.count)
+        XCTAssertFalse(app.staticTexts["已取消"].exists)
+        XCTAssertFalse(app.buttons["重新生成"].exists)
         XCTAssertEqual(app.staticTexts.matching(identifier: "conversation.answer").count, 1)
         XCTAssertEqual(app.scrollViews.staticTexts.matching(identifier: question).count, 1)
-        app.buttons["conversation.stop"].tap()
-        XCTAssertTrue(app.buttons["重新生成"].waitForExistence(timeout: 10))
-        attach("切换标签后停止回答", app: app)
+        attach("切换标签后回答完整且无重复", app: app)
     }
 
     @MainActor
@@ -120,6 +125,31 @@ final class ConversationAcceptanceUITests: XCTestCase {
         app.launch()
         openConversation(in: app)
         return app
+    }
+
+    @MainActor
+    func testReselectingAskKeepsConversationAndDraft() {
+        continueAfterFailure = false
+        let app = openFirstConversation()
+        let question = "First question"
+        ask(question, in: app, handleConsent: true)
+        XCTAssertTrue(app.staticTexts["conversation.answer"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["conversation.stop"].waitForNonExistence(timeout: 15))
+
+        let draft = "Unsent follow-up"
+        let input = app.descendants(matching: .any)["conversation.question"].firstMatch
+        input.tap()
+        input.typeText(draft)
+        app.buttons["完成"].tap()
+        let tab = app.tabBars.buttons["问答"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        XCTAssertTrue(tab.isSelected)
+        XCTAssertEqual(input.value as? String, draft)
+        tab.tap()
+        XCTAssertTrue(app.scrollViews.staticTexts[question].exists)
+        XCTAssertEqual(input.value as? String, draft)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["conversation.library"].firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -165,6 +195,25 @@ final class ConversationAcceptanceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["请在右上角的对话菜单中选择「切换模型」"].exists)
         app.buttons["对话操作"].tap()
         XCTAssertTrue(app.buttons["切换模型"].waitForExistence(timeout: 5))
+        app.buttons["切换模型"].tap()
+        app.navigationBars.buttons["取消"].tap()
+
+        app.tabBars.buttons["资料"].tap()
+        app.segmentedControls["collection.section"].buttons["向量库"].tap()
+        let library = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'libraries.row.'")).firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 10))
+        library.tap()
+        app.buttons["更多操作"].tap()
+        app.buttons["删除向量库"].tap()
+        app.sheets.buttons["删除"].tap()
+        XCTAssertTrue(library.waitForNonExistence(timeout: 10))
+
+        app.tabBars.buttons["问答"].tap()
+        XCTAssertTrue(app.staticTexts["向量库已删除，对话只读"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["对话操作"].exists)
+        XCTAssertFalse(app.buttons["conversation.send"].exists)
+        XCTAssertFalse(app.staticTexts["请先选择模型"].exists)
+        XCTAssertFalse(app.staticTexts["请在右上角的对话菜单中选择「切换模型」"].exists)
     }
 
     @MainActor
@@ -177,7 +226,9 @@ final class ConversationAcceptanceUITests: XCTestCase {
 
         let answer = app.staticTexts.matching(identifier: "conversation.answer").firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 20))
-        app.buttons["conversation.stop"].tap()
+        let stop = app.buttons["conversation.stop"]
+        XCTAssertTrue(stop.isHittable)
+        stop.tap()
         XCTAssertTrue(app.staticTexts["已取消"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(answer.label.isEmpty)
         let regenerate = app.buttons["重新生成"]
@@ -185,8 +236,8 @@ final class ConversationAcceptanceUITests: XCTestCase {
         attach("停止后保留部分回答，可重新生成", app: app)
         regenerate.tap()
 
-        XCTAssertTrue(app.buttons["conversation.stop"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["conversation.stop"].waitForNonExistence(timeout: 90))
+        XCTAssertTrue(stop.waitForExistence(timeout: 15))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 90))
         XCTAssertFalse(app.staticTexts["已取消"].firstMatch.exists)
         XCTAssertFalse(regenerate.exists)
         XCTAssertEqual(app.scrollViews.staticTexts.matching(identifier: question).count, 1)

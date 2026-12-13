@@ -17,7 +17,7 @@ struct SettingsPage: View {
                     ])
                     .accessibilityIdentifier("settings.ask-position")
                     Text(settingsText("general.position-detail"))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary.opacity(0.6))
                         .font(.footnote)
                 }
                 Text(settingsText("models.title")).font(.headline).padding(.top, 8)

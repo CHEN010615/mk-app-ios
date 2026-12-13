@@ -112,6 +112,7 @@ private struct WorkspaceTabs: View {
             }
         }
         .tabBarMinimizeBehavior(.never)
+        .gesture(WorkspaceReselection())
         .gesture(WorkspaceFlick(selection: $selection))
         .tint(.primary)
         .environment(\.layoutDirection, askOnLeft ? .rightToLeft : .leftToRight)

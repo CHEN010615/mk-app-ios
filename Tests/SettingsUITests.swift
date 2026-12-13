@@ -45,6 +45,8 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["历史记录"].waitForExistence(timeout: 5))
         app.tabBars.buttons["设置"].tap()
         XCTAssertTrue(model.waitForExistence(timeout: 5))
+        app.tabBars.buttons["设置"].tap()
+        XCTAssertTrue(model.exists)
     }
 
     @MainActor

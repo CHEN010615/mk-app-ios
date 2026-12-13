@@ -92,7 +92,7 @@ struct AskPage: View {
             } else if libraryID != nil {
                 Label(pageText("search.local"), systemImage: "lock")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary.opacity(0.6))
             }
         }
         .listStyle(.plain)

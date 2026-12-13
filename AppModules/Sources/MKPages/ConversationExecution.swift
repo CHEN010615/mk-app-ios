@@ -35,7 +35,15 @@ final class ConversationDetail {
 
     let core: Core
     let id: String
-    private(set) var chat: ChatDetail?
+    private(set) var chat: ChatDetail? {
+        didSet {
+            // 向量库删除后，旧的发送失败和重试操作已失效。历史轮次仍按原状态展示。
+            if oldValue?.summary.readOnly == false, chat?.summary.readOnly == true {
+                failure = nil
+                retryRequest = nil
+            }
+        }
+    }
     private(set) var live: LiveTurn?
     private(set) var submittedTurnID: String?
     private(set) var isSubmitting = false

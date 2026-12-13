@@ -57,11 +57,22 @@ struct DismissKeyboardButton: View {
     }
 }
 
+// 系统重选会弹回导航根页。仅拦截当前标签的轻点，拖动仍交给系统。
+struct WorkspaceReselection: UIGestureRecognizerRepresentable {
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> WorkspaceTabGestureDelegate { .init() }
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let tap = UITapGestureRecognizer()
+        tap.delegate = context.coordinator
+        return tap
+    }
+}
+
 // TabView 处理点按、拖动与玻璃动效。仅补充尚未越过分界线的短甩。
 struct WorkspaceFlick: UIGestureRecognizerRepresentable {
     @Binding var selection: WorkspaceTab
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> WorkspaceTabGestureDelegate { .init() }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let pan = UIPanGestureRecognizer()
@@ -90,29 +101,37 @@ struct WorkspaceFlick: UIGestureRecognizerRepresentable {
         // 等系统处理完本次松手，再选中惯性落点。
         Task { @MainActor in selection = tab }
     }
+}
 
-    @MainActor final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var lastMove: CFTimeInterval = 0
-        weak var bar: UITabBar?
-        weak var source: UIControl?
+@MainActor final class WorkspaceTabGestureDelegate: NSObject, UIGestureRecognizerDelegate {
+    var lastMove: CFTimeInterval = 0
+    weak var bar: UITabBar?
+    weak var source: UIControl?
 
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            guard let control = touch.view as? UIControl else { return false }
-            var parent = control.superview
-            while let view = parent {
-                if let tabBar = view as? UITabBar {
-                    bar = tabBar
-                    source = control
-                    return true
-                }
-                parent = view.superview
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let control = touch.view as? UIControl else { return false }
+        var parent = control.superview
+        while let view = parent {
+            if let tabBar = view as? UITabBar {
+                bar = tabBar
+                if gestureRecognizer is UITapGestureRecognizer { return control.isSelected }
+                source = control
+                return true
             }
-            return false
+            parent = view.superview
         }
+        return false
+    }
 
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            true
-        }
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        // 只让底栏内部手势等待轻点判定，惯性滑动仍能从按下时开始跟踪。
+        guard gestureRecognizer is UITapGestureRecognizer, let bar, let view = other.view else { return false }
+        return view.isDescendant(of: bar)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        gestureRecognizer is UIPanGestureRecognizer
     }
 }
