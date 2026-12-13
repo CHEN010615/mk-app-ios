@@ -7,26 +7,47 @@ func conversationText(_ key: String, _ arguments: CVarArg...) -> String {
     return arguments.isEmpty ? text : String(format: text, locale: .current, arguments: arguments)
 }
 
+private struct ConversationFailure: View {
+    let status: Status
+    let inChat: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: statusMessage(for: status.code))
+            if status.code == 40402 && inChat {
+                Text(conversationText("conversation.switch-missing-model"))
+            } else if status.code == 40402 || status.code == 40101 {
+                Text(conversationText("conversation.configure"))
+            } else if status.code == 40001 {
+                Text(pageText("search.empty-library"))
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+    }
+}
+
 struct ChatsPage: View {
     let core: Core
     @State private var libraries: [LibrarySummary]?
     @State private var selection: ChatSummary?
     @State private var failure: Status?
-    @State private var creating = false
+    @Binding var creating: Bool
 
     var body: some View {
         List {
             if let failure {
-                Text(verbatim: statusMessage(for: failure.code))
-                    .foregroundStyle(.secondary)
+                ConversationFailure(status: failure, inChat: false)
             }
             if let libraries {
                 if libraries.isEmpty {
-                    ContentUnavailableView(conversationText("conversation.no-library"), systemImage: "books.vertical")
+                    ContentUnavailableView(pageText("search.no-library"), systemImage: "books.vertical")
                 } else {
                     Section(conversationText("conversation.choose-library")) {
                         ForEach(libraries, id: \.id) { library in
                             Button {
+                                guard !creating else { return }
+                                creating = true
                                 Task { await create(library) }
                             } label: {
                                 HStack(spacing: 12) {
@@ -60,7 +81,6 @@ struct ChatsPage: View {
             }
         }
         .disabled(creating)
-        .navigationTitle(conversationText("conversation.new"))
         .navigationDestination(item: $selection) { chat in
             ConversationPage(core: core, chatID: chat.id)
         }
@@ -92,8 +112,6 @@ struct ChatsPage: View {
     }
 
     private func create(_ library: LibrarySummary) async {
-        guard !creating else { return }
-        creating = true
         failure = nil
         defer { creating = false }
         do {
@@ -206,7 +224,9 @@ struct ConversationPage: View {
     private var composer: some View {
         @Bindable var detail = detail
         let question = detail.draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let canSend = !question.isEmpty && !detail.isBusy
         return HStack(alignment: .bottom, spacing: 8) {
+            DismissKeyboardButton(focused: $questionFocused)
             TextField(conversationText("conversation.question"), text: $detail.draft, axis: .vertical)
                 .lineLimit(1...5)
                 .focused($questionFocused)
@@ -220,6 +240,7 @@ struct ConversationPage: View {
                 } label: {
                     Image(systemName: "stop.fill").frame(width: 44, height: 44)
                 }
+                .foregroundStyle(Color(uiColor: .systemBackground))
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.circle)
                 .accessibilityLabel(conversationText("conversation.stop"))
@@ -231,9 +252,10 @@ struct ConversationPage: View {
                 } label: {
                     Image(systemName: "arrow.up").frame(width: 44, height: 44)
                 }
+                .foregroundStyle(canSend ? Color(uiColor: .systemBackground) : .secondary)
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.circle)
-                .disabled(question.isEmpty || detail.isBusy)
+                .disabled(!canSend)
                 .accessibilityLabel(conversationText("conversation.send"))
                 .accessibilityIdentifier("conversation.send")
             }
@@ -248,7 +270,7 @@ struct ConversationPage: View {
 
     private func transcript(_ chat: ChatDetail) -> some View {
         LazyVStack(alignment: .leading, spacing: 22) {
-            Label(chat.summary.libraryName, systemImage: "books.vertical")
+            Label(conversationText("conversation.library-title", chat.summary.libraryName), systemImage: "books.vertical")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if chat.summary.readOnly {
@@ -271,9 +293,7 @@ struct ConversationPage: View {
                     )
                     .id(turn.id)
                     if turn.status.status.code != 20000 && turn.status.status.code != 10200 {
-                        Text(verbatim: statusMessage(for: turn.status.status.code))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        ConversationFailure(status: turn.status.status, inChat: true)
                     }
                 }
             }
@@ -291,9 +311,7 @@ struct ConversationPage: View {
                 }
             }
             if let failure = detail.failure {
-                Text(verbatim: statusMessage(for: failure.code))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                ConversationFailure(status: failure, inChat: true)
                 if let request = detail.retryRequest, !detail.isBusy, !chat.summary.readOnly {
                     Button(conversationText("conversation.retry-answer")) {
                         detail.send(request, begin: beginAnswer)

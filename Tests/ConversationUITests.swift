@@ -8,9 +8,10 @@ final class ConversationUITests: XCTestCase {
         app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
         app.launch()
 
-        let chats = app.tabBars.buttons["对话"]
+        let chats = app.tabBars.buttons["问答"]
         XCTAssertTrue(chats.waitForExistence(timeout: 20))
         chats.tap()
+        app.segmentedControls["ask.mode"].buttons["联网问答"].tap()
 
         let library = app.buttons.matching(identifier: "conversation.library").firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 15))
@@ -48,10 +49,173 @@ final class ConversationUITests: XCTestCase {
 
         search.tap()
         XCTAssertTrue(app.staticTexts["history.saved-query"].waitForExistence(timeout: 15))
+        app.buttons.matching(identifier: "search.hit").firstMatch.tap()
+        XCTAssertTrue(app.otherElements["reader.pdf"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(history.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        XCTAssertTrue(history.isSelected)
     }
 }
 
 final class ConversationAcceptanceUITests: XCTestCase {
+    @MainActor
+    func testStreamingSurvivesTabRoundTrip() {
+        continueAfterFailure = false
+        let app = launch("default", slowAnswer: true)
+        openConversation(in: app)
+        let question = "Summarize the documents."
+        ask(question, in: app, handleConsent: true)
+        let answer = app.staticTexts.matching(identifier: "conversation.answer").firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 15))
+        let partial = answer.label
+        XCTAssertFalse(partial.isEmpty)
+        let stop = app.buttons["conversation.stop"]
+        XCTAssertTrue(stop.exists)
+        app.tabBars.buttons["设置"].tap()
+        XCTAssertTrue(app.staticTexts["mkcore.version"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["问答"].tap()
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertTrue(answer.label.hasPrefix(partial))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 90))
+        let completed = answer.label
+        XCTAssertTrue(completed.hasPrefix(partial))
+        XCTAssertGreaterThan(completed.count, partial.count)
+        XCTAssertFalse(app.staticTexts["已取消"].exists)
+        XCTAssertFalse(app.buttons["重新生成"].exists)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "conversation.answer").count, 1)
+        XCTAssertEqual(app.scrollViews.staticTexts.matching(identifier: question).count, 1)
+        attach("切换标签后回答完整且无重复", app: app)
+    }
+
+    @MainActor
+    func testDecliningConsentKeepsQuestion() {
+        continueAfterFailure = false
+        let app = openFirstConversation()
+        let draft = "First question"
+        let input = app.descendants(matching: .any)["conversation.question"].firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 10))
+        let tab = app.tabBars.buttons["问答"]
+        XCTAssertLessThan(input.frame.maxY, tab.frame.minY)
+        input.tap()
+        input.typeText(draft)
+        XCTAssertTrue(tab.waitForNonExistence(timeout: 5))
+        attach("联网输入", app: app)
+        app.buttons["完成"].tap()
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        XCTAssertEqual(input.value as? String, draft)
+        app.buttons["conversation.send"].tap()
+        let cancel = app.alerts.buttons["取消"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        attach("首次联网提示", app: app)
+        cancel.tap()
+        XCTAssertEqual(input.value as? String, draft)
+        XCTAssertFalse(app.staticTexts["conversation.answer"].exists)
+        app.buttons["conversation.send"].tap()
+        app.alerts.buttons["允许并继续"].tap()
+        XCTAssertTrue(app.staticTexts["conversation.answer"].waitForExistence(timeout: 15))
+        XCTAssertEqual(app.scrollViews.staticTexts.matching(identifier: draft).count, 1)
+    }
+
+    @MainActor
+    private func openFirstConversation() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "empty"
+        app.launchArguments.append("-MKFirstChatUITest")
+        app.launch()
+        openConversation(in: app)
+        return app
+    }
+
+    @MainActor
+    func testReselectingAskKeepsConversationAndDraft() {
+        continueAfterFailure = false
+        let app = openFirstConversation()
+        let question = "First question"
+        ask(question, in: app, handleConsent: true)
+        XCTAssertTrue(app.staticTexts["conversation.answer"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["conversation.stop"].waitForNonExistence(timeout: 15))
+
+        let draft = "Unsent follow-up"
+        let input = app.descendants(matching: .any)["conversation.question"].firstMatch
+        input.tap()
+        input.typeText(draft)
+        app.buttons["完成"].tap()
+        let tab = app.tabBars.buttons["问答"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        XCTAssertTrue(tab.isSelected)
+        XCTAssertEqual(input.value as? String, draft)
+        tab.tap()
+        XCTAssertTrue(app.scrollViews.staticTexts[question].exists)
+        XCTAssertEqual(input.value as? String, draft)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["conversation.library"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testDeletedChatClearsOpenConversation() {
+        continueAfterFailure = false
+        let app = openFirstConversation()
+        ask("First question", in: app, handleConsent: true)
+        let answer = app.staticTexts["conversation.answer"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["conversation.stop"].waitForNonExistence(timeout: 15))
+        app.tabBars.buttons["历史"].tap()
+        let chat = app.buttons["history.chat"]
+        XCTAssertTrue(chat.waitForExistence(timeout: 10))
+        chat.swipeLeft()
+        app.buttons["删除"].tap()
+        app.sheets.buttons["删除"].tap()
+        XCTAssertTrue(chat.waitForNonExistence(timeout: 10))
+        app.tabBars.buttons["问答"].tap()
+        XCTAssertTrue(app.staticTexts["内容不存在或已删除"].waitForExistence(timeout: 10))
+        XCTAssertFalse(answer.exists)
+        XCTAssertFalse(app.buttons["conversation.send"].exists)
+    }
+
+    @MainActor
+    func testExistingChatExplainsHowToSwitchRemovedModel() {
+        continueAfterFailure = false
+        let app = openFirstConversation()
+        XCTAssertTrue(app.buttons["conversation.send"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["设置"].tap()
+        app.buttons["settings-providers"].tap()
+        let provider = app.staticTexts["测试厂商"]
+        XCTAssertTrue(provider.waitForExistence(timeout: 10))
+        provider.tap()
+        let model = app.staticTexts["test-model"]
+        XCTAssertTrue(model.waitForExistence(timeout: 10))
+        model.swipeLeft()
+        app.buttons["删除"].tap()
+        app.sheets.buttons["删除模型"].tap()
+        XCTAssertTrue(model.waitForNonExistence(timeout: 10))
+        app.tabBars.buttons["问答"].tap()
+        ask("Continue", in: app, handleConsent: true)
+        XCTAssertTrue(app.staticTexts["请先选择模型"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["请在右上角的对话菜单中选择「切换模型」"].exists)
+        app.buttons["对话操作"].tap()
+        XCTAssertTrue(app.buttons["切换模型"].waitForExistence(timeout: 5))
+        app.buttons["切换模型"].tap()
+        app.navigationBars.buttons["取消"].tap()
+
+        app.tabBars.buttons["资料"].tap()
+        app.segmentedControls["collection.section"].buttons["向量库"].tap()
+        let library = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'libraries.row.'")).firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 10))
+        library.tap()
+        app.buttons["更多操作"].tap()
+        app.buttons["删除向量库"].tap()
+        app.sheets.buttons["删除"].tap()
+        XCTAssertTrue(library.waitForNonExistence(timeout: 10))
+
+        app.tabBars.buttons["问答"].tap()
+        XCTAssertTrue(app.staticTexts["向量库已删除，对话只读"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["对话操作"].exists)
+        XCTAssertFalse(app.buttons["conversation.send"].exists)
+        XCTAssertFalse(app.staticTexts["请先选择模型"].exists)
+        XCTAssertFalse(app.staticTexts["请在右上角的对话菜单中选择「切换模型」"].exists)
+    }
+
     @MainActor
     func testRegeneratesPartiallyAnsweredStoppedTurn() {
         continueAfterFailure = false
@@ -62,7 +226,9 @@ final class ConversationAcceptanceUITests: XCTestCase {
 
         let answer = app.staticTexts.matching(identifier: "conversation.answer").firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 20))
-        app.buttons["conversation.stop"].tap()
+        let stop = app.buttons["conversation.stop"]
+        XCTAssertTrue(stop.isHittable)
+        stop.tap()
         XCTAssertTrue(app.staticTexts["已取消"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(answer.label.isEmpty)
         let regenerate = app.buttons["重新生成"]
@@ -70,8 +236,8 @@ final class ConversationAcceptanceUITests: XCTestCase {
         attach("停止后保留部分回答，可重新生成", app: app)
         regenerate.tap()
 
-        XCTAssertTrue(app.buttons["conversation.stop"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["conversation.stop"].waitForNonExistence(timeout: 90))
+        XCTAssertTrue(stop.waitForExistence(timeout: 15))
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 90))
         XCTAssertFalse(app.staticTexts["已取消"].firstMatch.exists)
         XCTAssertFalse(regenerate.exists)
         XCTAssertEqual(app.scrollViews.staticTexts.matching(identifier: question).count, 1)
@@ -115,6 +281,12 @@ final class ConversationAcceptanceUITests: XCTestCase {
         let reader = app.descendants(matching: .any)["reader.pdf"].firstMatch
         XCTAssertTrue(reader.waitForExistence(timeout: 15))
         attach("对话 4 · 引用定位 PDF", app: app)
+        let askTab = app.tabBars.buttons["问答"]
+        XCTAssertFalse(askTab.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(askTab.waitForExistence(timeout: 10))
+        XCTAssertTrue(askTab.isSelected)
+        XCTAssertTrue(secondHeading.exists)
     }
 
     @MainActor
@@ -142,7 +314,8 @@ final class ConversationAcceptanceUITests: XCTestCase {
         attach("历史 2 · 已保存的检索快照", app: app)
 
         app.navigationBars.buttons.firstMatch.tap()
-        app.tabBars.buttons["文档"].tap()
+        app.tabBars.buttons["资料"].tap()
+        app.segmentedControls["collection.section"].buttons["文档"].tap()
         XCTAssertTrue(app.buttons["documents.import"].waitForExistence(timeout: 12))
         let documentName = app.staticTexts[document].firstMatch
         reveal(documentName, in: app)
@@ -210,9 +383,10 @@ final class ConversationAcceptanceUITests: XCTestCase {
 
     @MainActor
     private func openConversation(in app: XCUIApplication) {
-        let chats = app.tabBars.buttons["对话"]
+        let chats = app.tabBars.buttons["问答"]
         XCTAssertTrue(chats.waitForExistence(timeout: 20))
         chats.tap()
+        app.segmentedControls["ask.mode"].buttons["联网问答"].tap()
         let library = app.buttons.matching(identifier: "conversation.library").firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 12))
         library.tap()

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>MineKnowledge · iOS 导航交互示意</title>
+<style>
+:root{--paper:#fff;--ink:#000;--muted:#57575f;--wash:#f2f2f7;--pill:#e5e5ea;--line:#d8d8de;--mark:#ffe797;--desk:#e6e9ec;--glass:#ffffffed}
+@media(prefers-color-scheme:dark){
+ :root{--paper:#000;--ink:#fff;--muted:#b7b7bf;--wash:#1c1c1e;--pill:#39393f;--line:#38383c;--mark:#735807;--desk:#191b1e;--glass:#202024f2}
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--desk);font:17px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;min-height:100dvh;display:flex;align-items:center;justify-content:center;gap:clamp(45px,9vw,155px);padding:22px}
+button{cursor:pointer;font:inherit;color:inherit;border:0;background:none;padding:0;min-height:44px;text-align:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #438bfa;outline-offset:2px}
+button:active{opacity:.72}
+svg{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;width:24px;height:24px;flex:none}
+aside{max-width:345px}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:650;letter-spacing:-.4px}
+.brand svg{width:28px;height:28px}
+h1{font-size:clamp(36px,4.4vw,54px);line-height:1.23;margin:44px 0 24px;letter-spacing:-.035em}
+aside p{line-height:1.9;margin:0 0 18px;color:var(--muted);text-wrap:pretty}
+aside button{font-weight:600;display:flex;gap:10px;align-items:center}
+aside button svg{width:18px}
+aside small{display:block;margin-top:52px;font-size:13px;color:var(--muted)}
+main{position:relative;width:393px;height:clamp(620px,calc(100dvh - 44px),838px);border:8px solid #16171a;border-radius:54px;box-shadow:0 0 0 2px #73757a,0 30px 60px -24px #151b254a;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.status{position:relative;display:flex;align-items:center;justify-content:space-between;font-weight:630;font-size:15px;padding:16px 28px 12px}
+.status:after{content:"";background:#000;border-radius:30px;width:112px;height:32px;position:absolute;top:10px;left:50%;transform:translateX(-50%)}
+.status svg{width:59px;height:16px}
+section,article{display:flex;flex-direction:column;min-height:0;flex:1}
+section{padding:0 18px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 14px}
+h2{margin:0;font-size:32px;line-height:1.35;letter-spacing:-.5px}
+h3{margin:18px 0 4px;font-size:20px;line-height:1.45}
+small,.caption{font-size:14px;color:var(--muted)}
+.caption{display:block;margin:20px 0 8px}
+.tools{display:flex;align-items:center;gap:13px;color:var(--muted)}
+.seg{display:flex;background:var(--wash);border-radius:17px;padding:4px;gap:3px;flex:none}
+.seg button{flex:1;text-align:center;min-height:36px;font-size:15px;border-radius:14px;line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 5px #10121b23;font-weight:600}
+.scroll{flex:1;overflow:auto;scrollbar-width:none;min-height:0;padding:0 1px 12px}
+.row,.library,.source,.input,.back{display:flex;align-items:center;gap:12px}
+.row,.source,.library{width:100%;padding:15px 0;border-bottom:1px solid var(--line)}
+.row span,.source span{flex:1}
+.row small,.source small{display:block;margin-top:3px}
+.row>svg{color:var(--muted)}
+.library{justify-content:space-between;font-size:15px}
+.source{position:relative;align-items:start;padding-right:18px;line-height:1.6;font-size:16px}
+.source b{display:block;font-size:17px}
+.source small{margin:0 0 5px}
+.source:after,button.row:after{content:"›";font-size:23px;line-height:1;color:var(--muted)}
+.source:after{position:absolute;top:17px;right:0}
+mark{background:var(--mark);color:inherit;border-radius:3px}
+.input{margin-top:6px;background:var(--wash);border-radius:25px;padding:8px 10px 8px 15px;justify-content:space-between;font-size:15px;color:var(--muted)}
+.input b{background:var(--ink);color:var(--paper);border-radius:20px;padding:6px 13px;font-size:14px;flex:none}
+nav{padding:12px 16px 14px;flex:none}
+nav>div{display:flex;position:relative;padding:4px;border:1px solid var(--line);border-radius:32px;background:var(--glass);box-shadow:0 3px 12px #0001}
+nav button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;flex:1;min-width:44px;position:relative;font-size:12px;line-height:1.2;min-height:50px}
+nav>div:before{content:"";position:absolute;inset:4px;border-radius:30px;background:var(--pill);width:calc((100% - 8px) / 4);transform:translateX(calc(var(--index,3) * 100%));transition:transform .2s ease}
+nav [data-tab=ask] svg{color:light-dark(#38668a,#91bfe0)}
+nav [data-tab=ask][aria-pressed=true] svg{fill:currentColor}
+nav span,nav svg{position:relative}
+nav button[aria-pressed=true]{font-weight:700}
+nav button[aria-pressed=true] svg{stroke-width:2.4}
+.home{width:114px;height:4px;background:var(--ink);border-radius:2px;margin:0 auto 7px;flex:none}
+.back{font-weight:600;font-size:16px;margin-top:3px}
+.back svg{width:18px}
+.detail p{margin:12px 0;line-height:1.75}
+#paper{padding:0 20px}
+#paper .sheet{background:var(--paper);padding:25px 20px;box-shadow:0 2px 12px #0002;margin:18px 5px;min-height:73%;border:1px solid var(--line);font-family:"Songti SC",serif;line-height:2}
+#paper p{margin:15px 0}
+.mobile{display:none}
+@media(max-width:780px),(max-height:664px){
+ body{flex-direction:column;gap:0;padding:0}
+ aside,.status,.home{display:none}
+ .mobile{display:block;padding:calc(9px + env(safe-area-inset-top)) 16px 6px;text-align:center;font-size:12px;color:var(--muted)}
+ main{width:min(100%,480px);height:100dvh;border:0;border-radius:0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:350px){section{padding:0 12px}.input{font-size:14px}.input b{padding:6px 10px}}
+@media(max-height:500px){
+ .mobile{display:none}
+ header{margin:4px 0}
+ h2{font-size:22px}
+ .library,.source,.row{padding:9px 0}
+ nav{padding-block:6px}
+ .input{padding-block:4px}
+ #history{overflow:auto}
+}
+@media(prefers-reduced-motion:reduce){*::before{transition:none!important}}
+</style>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+ <symbol id="books" viewBox="0 0 24 24"><rect x="2" y="4" width="5" height="17" rx="1"/><rect x="9" y="3" width="4" height="18" rx="1"/><path d="m15 5 4-1 3 16-4 1zM2 9h5m2 8h4"/></symbol>
+ <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+ <symbol id="settings" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.7 2 .9 2.5-1.1 2.3 3.3-2 2.1v3.2l2 2.3-2.2 3.4-2.9-.9-1.7 1-.7 3.1h-4l-.8-3-1.8-1-2.7.9-2.3-3.4 2-2.3V10l-2-2.2 2.4-3.3 2.6 1.1 1.9-.9Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+ <symbol id="chat" viewBox="0 0 24 24"><path d="M6 3h8a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H8l-4.5 3 .7-3.6A4 4 0 0 1 2 11V7a4 4 0 0 1 4-4Z"/><path d="M20 9q2 1 2 4v2a4 4 0 0 1-2 3.5l.5 3.5-5-3H12a4 4 0 0 1-3-1.5"/></symbol>
+ <symbol id="doc" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+ <symbol id="back" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
+</svg>
+<aside>
+ <div class="brand"><svg aria-hidden="true"><use href="#books"/></svg>MineKnowledge</div>
+ <h1>同一份资料，<br>两种问法</h1>
+ <p>在「问答」里切换模式，用同一个问题对照本机找到的原文和联网生成的回答。点出处可以查看示例原文。</p>
+ <p>底栏的蓝灰色气泡是「问答」。到「设置」试试左右换位，再回到刚才的问题。</p>
+ <button id="try">调整问答位置 <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+ <small>iOS 导航示意 · 固定样例<br>只演示导航、分段与换位，不连接模型。</small>
+</aside>
+<main aria-label="MineKnowledge 界面示意">
+ <div class="mobile">交互示意 · 点「设置」可换边 · 固定样例</div>
+ <div class="status" aria-hidden="true">9:41<svg viewBox="0 0 60 16"><path d="M2 13v-2m4 2V9m4 4V6m4 7V3M20 6q7-7 14 0m-12 3q5-5 10 0m-7 3q2-2 4 0" stroke-width="2.6"/><rect x="39" y="3" width="18" height="10" rx="2"/><path d="M42 8h12" stroke-width="5"/></svg></div>
+ <section id="collection" hidden>
+  <header><h2>资料</h2><div class="tools"><small id="tools">管理分组　＋ 导入</small></div></header>
+  <div class="seg" role="group" aria-label="资料分类">
+   <button aria-pressed="true" data-pane="documents">文档</button>
+   <button aria-pressed="false" data-pane="libraries">向量库</button>
+  </div>
+  <div class="scroll" id="documents">
+   <div class="library">分组 <span>全部分组</span></div>
+   <button class="row" data-page="0"><svg><use href="#doc"/></svg><span>文档导入说明<small>8 页 · 已向量化</small></span></button>
+   <button class="row" data-page="1"><svg><use href="#doc"/></svg><span>整理资料指南<small>12 页 · 已向量化</small></span></button>
+  </div>
+  <div class="scroll" id="libraries" hidden>
+   <div class="row"><svg><use href="#books"/></svg><span>使用手册<small>2 份文档 · 就绪</small></span></div>
+  </div>
+ </section>
+ <section id="history" hidden>
+  <header><h2>历史记录</h2></header>
+  <button class="row" data-detail="online"><svg><use href="#chat"/></svg><span>重复的 PDF 会再导入吗？<small>联网 · 使用手册</small></span></button>
+  <button class="row" data-detail="offline"><svg><use href="#clock"/></svg><span>重复的 PDF 会再导入吗？<small>不联网 · 使用手册</small></span></button>
+ </section>
+ <section id="preferences" hidden>
+  <header><h2>设置</h2></header>
+  <div class="scroll">
+   <span class="caption">通用</span>
+   <h3 style="margin:0 0 10px;font-size:17px">问答入口位置</h3>
+   <div class="seg" role="group" aria-label="问答入口位置">
+    <button aria-pressed="false" data-side="left">偏左</button>
+    <button aria-pressed="true" data-side="right">偏右</button>
+   </div>
+   <small style="display:block;margin-top:9px">调整底部问答按钮的位置。</small>
+   <span class="caption">模型</span>
+   <div class="row"><svg><use href="#chat"/></svg><span>三方模型<small>配置厂商、API Key 和默认模型</small></span></div>
+   <div class="row"><svg><use href="#books"/></svg><span>向量化模型<small>管理本地模型、下载和切换</small></span></div>
+   <span class="caption">关于</span>
+   <div class="library">核心版本 <span>0.2.0</span></div>
+  </div>
+ </section>
+ <section id="ask">
+  <header><h2>问答</h2></header>
+  <div class="seg" role="group" aria-label="问答模式">
+   <button aria-pressed="true" data-pane="offline">不联网检索</button>
+   <button aria-pressed="false" data-pane="online">联网问答</button>
+  </div>
+  <article id="offline">
+   <div class="scroll">
+    <div class="library">向量库 <span>使用手册</span></div>
+    <h3>重复的 PDF 会再导入吗？</h3>
+    <small>本机命中的原文</small>
+    <div id="hits">
+     <button class="source" data-page="0"><span><b>文档导入说明</b><small>第 3 页</small>导入 <mark>PDF</mark> 时会按文件内容检查是否<mark>重复</mark>。内容相同的文件会被跳过。</span></button>
+     <button class="source" data-page="1"><span><b>整理资料指南</b><small>第 5 页</small>即使换了文件名，同一份 <mark>PDF</mark> 也只保存一次。你可以在导入结果中查看已存在的文档。</span></button>
+    </div>
+   </div>
+   <div class="input">重复的 PDF 会再导入吗？<b>检索</b></div>
+  </article>
+  <article id="online" hidden>
+   <div class="scroll">
+    <h3>选择向量库，新建对话</h3>
+    <small>发送后，问题、对话历史和检索到的片段会提交给所选模型厂商。</small>
+    <button class="row" data-detail="online"><svg><use href="#books"/></svg><span>使用手册<small>2 份文档</small></span></button>
+    <p><small>示意中，点库名可直接查看一轮示例回答。</small></p>
+   </div>
+  </article>
+ </section>
+ <section id="detail" class="detail" hidden>
+  <button class="back" id="closeDetail"><svg><use href="#back"/></svg><span></span></button>
+  <div class="scroll">
+   <div class="library" id="kind"></div>
+   <h3>重复的 PDF 会再导入吗？</h3>
+   <div id="answer">
+    <p>不会。系统会比较文件内容，已经导入过的 PDF 会被跳过 <b>[1]</b>。即使改了文件名，也不会多保存一份 <b>[2]</b>。</p>
+    <button class="source" data-page="0"><span><b>[1] 文档导入说明</b><small>第 3 页</small>内容相同的文件会被跳过。</span></button>
+    <button class="source" data-page="1"><span><b>[2] 整理资料指南</b><small>第 5 页</small>即使换了文件名，同一份 PDF 也只保存一次。</span></button>
+   </div>
+   <div id="snapshot"></div>
+  </div>
+  <div class="input" id="draft">输入你的问题<b>发送</b></div>
+ </section>
+ <section id="paper" hidden>
+  <button class="back" id="closePaper"><svg><use href="#back"/></svg>返回</button>
+  <div class="scroll">
+   <div class="sheet">
+    <small id="pageName"></small>
+    <h3 id="pageTitle"></h3>
+    <p id="excerpt"></p>
+   </div>
+  </div>
+ </section>
+ <nav aria-label="主导航">
+  <div>
+   <button data-tab="collection" aria-pressed="false"><svg><use href="#books"/></svg><span>资料</span></button>
+   <button data-tab="history" aria-pressed="false"><svg><use href="#clock"/></svg><span>历史</span></button>
+   <button data-tab="preferences" aria-pressed="false"><svg><use href="#settings"/></svg><span>设置</span></button>
+   <button data-tab="ask" aria-pressed="true"><svg><use href="#chat"/></svg><span>问答</span></button>
+  </div>
+ </nav>
+ <div class="home"></div>
+</main>
+<script>
+const get = id => document.getElementById(id)
+const bar = document.querySelector("nav")
+const group = bar.querySelector("div")
+const primary = bar.querySelector('[data-tab="ask"]')
+const tabs = [...bar.querySelectorAll("button")]
+const details = new Map()
+let current = "ask"
+get("snapshot").innerHTML = get("hits").innerHTML
+
+function show(id) {
+  for (const section of document.querySelectorAll("section")) section.hidden = section.id !== id
+  bar.hidden = id === "paper"
+  get("try").hidden = bar.hidden
+}
+function displayTab(tab) {
+  current = tab.dataset.tab
+  for (const item of tabs) item.setAttribute("aria-pressed", item === tab)
+  group.style.setProperty("--index", [...group.children].indexOf(tab))
+  if (!details.has(current)) return show(current)
+  const online = details.get(current) === "online"
+  get("closeDetail").querySelector("span").textContent = tab.textContent
+  get("kind").textContent = online ? "联网问答 · 使用手册" : "检索记录 · 使用手册"
+  get("answer").hidden = !online
+  get("draft").hidden = !online
+  get("snapshot").hidden = online
+  show("detail")
+}
+function move(left) {
+  if (left) group.prepend(primary)
+  else group.append(primary)
+  displayTab(group.querySelector('[aria-pressed=true]'))
+}
+document.addEventListener("click", event => {
+  const button = event.target.closest("button")
+  if (!button) return
+  const {tab,pane,side,detail,page} = button.dataset
+  if (tab) return displayTab(button)
+  if (button.id === "try") return displayTab(tabs[2])
+  if (side || pane) {
+    for (const item of button.parentElement.children) {
+      item.setAttribute("aria-pressed", item === button)
+      if (pane) get(item.dataset.pane).hidden = item !== button
+    }
+    if (side) move(side === "left")
+    if (current === "collection") get("tools").textContent = pane === "documents" ? "管理分组　＋ 导入" : "＋ 新建向量库"
+    return
+  }
+  if (page !== undefined) {
+    const source = get("hits").children[page].querySelector("span").cloneNode(true)
+    get("pageTitle").textContent = source.querySelector("b").textContent
+    get("pageName").textContent = "示例原文 · " + source.querySelector("small").textContent
+    source.querySelectorAll("b,small").forEach(node => node.remove())
+    const line = document.createElement(current === "collection" ? "span" : "mark")
+    line.textContent = source.textContent
+    get("excerpt").replaceChildren(line)
+    show("paper")
+    return
+  }
+  if (detail) details.set(current,detail)
+  if (button.id === "closeDetail") details.delete(current)
+  displayTab(tabs.find(item => item.dataset.tab === current))
+})
+</script>
+</html>

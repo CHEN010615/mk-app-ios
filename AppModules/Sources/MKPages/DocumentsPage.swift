@@ -2,14 +2,60 @@ import MKCore
 import MKCoreAdapters
 import SwiftUI
 
-public struct DocumentsPage: View {
+struct CollectionPage: View {
     let core: Core
     let fileSource: (URL) -> any FileSource
     let folderSource: (URL) -> any FolderSource
 
     @State private var pager: CollectionDocumentPager
-    @State private var groups: [DocGroup]?
     @State private var selectedGroup: String?
+    @State private var section = Section.documents
+
+    private enum Section { case documents, libraries }
+
+    init(
+        core: Core,
+        fileSource: @escaping (URL) -> any FileSource,
+        folderSource: @escaping (URL) -> any FolderSource
+    ) {
+        self.core = core
+        self.fileSource = fileSource
+        self.folderSource = folderSource
+        _pager = State(initialValue: CollectionDocumentPager(core: core))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            WorkspacePicker(title: pageText("tab.collection"), selection: $section, choices: [
+                (collectionText("documents.title"), .documents),
+                (collectionText("libraries.title"), .libraries)
+            ])
+            .accessibilityIdentifier("collection.section")
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+
+            switch section {
+            case .documents:
+                DocumentsPage(
+                    core: core, fileSource: fileSource, folderSource: folderSource,
+                    pager: pager, selectedGroup: $selectedGroup
+                )
+            case .libraries:
+                LibrariesPage(core: core)
+            }
+        }
+        .navigationTitle(pageText("tab.collection"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct DocumentsPage: View {
+    let core: Core
+    let fileSource: (URL) -> any FileSource
+    let folderSource: (URL) -> any FolderSource
+    let pager: CollectionDocumentPager
+    @Binding var selectedGroup: String?
+    @State private var groups: [DocGroup]?
     @State private var imports: [JobInfo] = []
     @State private var sheet: Sheet?
     @State private var deleting: MKCore.Document?
@@ -32,22 +78,11 @@ public struct DocumentsPage: View {
         }
     }
 
-    public init(
-        core: Core,
-        fileSource: @escaping (URL) -> any FileSource,
-        folderSource: @escaping (URL) -> any FolderSource
-    ) {
-        self.core = core
-        self.fileSource = fileSource
-        self.folderSource = folderSource
-        _pager = State(initialValue: CollectionDocumentPager(core: core))
-    }
-
     private var query: DocumentQuery {
         DocumentQuery(groupId: selectedGroup, nameContains: nil, sort: .importedAtDesc)
     }
 
-    public var body: some View {
+    var body: some View {
         List {
             if let groups {
                 Picker(collectionText("documents.group"), selection: $selectedGroup) {
@@ -56,6 +91,7 @@ public struct DocumentsPage: View {
                         Text(verbatim: collectionGroupName(group)).tag(Optional(group.id))
                     }
                 }
+                .accessibilityIdentifier("documents.group")
             }
             if let failure {
                 CollectionFailure(status: failure) { Task { await refresh() } }
@@ -118,8 +154,6 @@ public struct DocumentsPage: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(collectionText("documents.title"))
-        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { sheet = .groups } label: {

@@ -1,4 +1,4 @@
-#if DEBUG && targetEnvironment(simulator)
+#if DEBUG
 import MKCore
 import MKCoreAdapters
 import SwiftUI
@@ -38,8 +38,44 @@ enum UITestFixtures {
             (text as NSString).draw(at: CGPoint(x: 24, y: 40), withAttributes: [.font: UIFont.systemFont(ofSize: 14)])
         }
     }
+
+    @MainActor
+    static func importDocument(core: Core, directory: URL) async throws -> String {
+        let jobs = core.jobs()
+        try await jobs.enterForeground()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let source = directory.appending(path: "fixture.pdf")
+        try pdf(containing: "Fixture").write(to: source)
+        let groups = try await core.groups().listGroups()
+        guard let group = groups.first(where: \.isDefault) else {
+            preconditionFailure("The fixture requires the default document group")
+        }
+        let importID = try await core.documents().importFiles(files: [PickerFileSource(url: source)], groupId: group.id)
+        for try await _ in jobs.watchJob(id: importID).events() {}
+        guard case let .import(items) = try await jobs.jobResult(id: importID),
+              let item = items.first, item.outcome.status.code == 20000, let documentID = item.outcome.docId else {
+            preconditionFailure("The fixture PDF must import successfully")
+        }
+        return documentID
+    }
+
+    @MainActor
+    static func prepareFirstChat(core: Core, directory: URL) async throws {
+        let id = try await importDocument(core: core, directory: directory)
+        _ = try await core.libraries().createLibrary(name: "测试资料库", selection: [.document(id: id)])
+        let providers = core.providers()
+        let provider = try await providers.createCustomProvider(input: CustomProviderInput(
+            name: "测试厂商", apiFormat: .openAi, baseUrl: "https://example.com/v1"
+        ))
+        let model = try await providers.addModel(id: provider.id, input: ChatModelInput(
+            name: "test-model", contextWindow: nil, maxOutput: nil
+        ))
+        try await providers.setApiKey(id: provider.id, key: String(repeating: "d", count: 16))
+        try await providers.setDefaultModel(model: ModelRef(providerId: provider.id, modelId: model.id))
+    }
 }
 
+#if targetEnvironment(simulator)
 struct UITestEmbeddingCancellation {
     enum Timing: String {
         case queued
@@ -55,20 +91,7 @@ struct UITestEmbeddingCancellation {
     @MainActor
     static func prepare(core: Core, timing: Timing, directory: URL) async throws -> Self {
         let jobs = core.jobs()
-        try await jobs.enterForeground()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let source = directory.appending(path: "A9.pdf")
-        try UITestFixtures.pdf(containing: "A9").write(to: source)
-        let groups = try await core.groups().listGroups()
-        guard let group = groups.first(where: \.isDefault) else {
-            preconditionFailure("The fixture requires the default document group")
-        }
-        let importID = try await core.documents().importFiles(files: [PickerFileSource(url: source)], groupId: group.id)
-        for try await _ in jobs.watchJob(id: importID).events() {}
-        guard case let .import(items) = try await jobs.jobResult(id: importID),
-              let item = items.first, item.outcome.status.code == 20000, let documentID = item.outcome.docId else {
-            preconditionFailure("The fixture PDF must import successfully")
-        }
+        let documentID = try await UITestFixtures.importDocument(core: core, directory: directory)
         if let download = try await core.embeddingModels().downloadCurrent() {
             for try await _ in jobs.watchJob(id: download).events() {}
             let job = try await jobs.getJob(id: download)
@@ -125,4 +148,5 @@ struct UITestEmbeddingCancellation {
         .font(.caption2)
     }
 }
+#endif
 #endif

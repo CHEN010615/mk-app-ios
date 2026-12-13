@@ -1,6 +1,13 @@
 # MineKnowledge iOS
 
-`MineKnowledge Fake` 支持 PDF 导入与分组、向量库、不联网检索、带引用的对话和历史记录。点检索结果或对话引用可在 PDF 中定位原文。齿轮入口管理模型和厂商，并显示当前 Core 版本。工程以 iOS 27.0 为最低版本，使用 Xcode 27.1、Swift 6.4 和 Swift 6 语言模式。iPhone 和 Apple Silicon 模拟器均链接 arm64 切片。
+「MineKnowledge Fake」启动后进入「问答 → 不联网检索」。「资料、历史、设置、问答」共用一条系统底栏。蓝灰色气泡标识「问答」，默认位于最右端。在「设置 → 通用 → 问答入口位置」选择偏左或偏右，立即生效，下次启动沿用。切换标签会保留各页的导航位置。
+
+- **资料**　在「文档」分组、导入 PDF 或文件夹，然后切到「向量库」点「＋」，选择资料建库。
+- **问答**　选择「不联网检索」查找本机原文，或选择「联网问答」后点向量库开始多轮对话。切换模式不会发送草稿。点击检索结果或回答引用可定位到 PDF 高亮处。
+- **历史**　查看已保存的检索快照，或打开之前的会话继续提问。
+- **设置**　调整问答入口位置，管理三方模型与向量化模型，查看核心版本。
+
+工程以 iOS 27.0 为最低版本，使用 Xcode 27.1、Swift 6.4 和 Swift 6 语言模式。iPhone 和 Apple Silicon 模拟器均链接 arm64 切片。
 
 ## 本地运行
 
@@ -21,7 +28,7 @@ xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
 
 推送和 PR 运行单元测试与两项 UI 冒烟测试。完整的系统文件选择器、问答、历史和模型切换测试由 `ios-ui-full` 运行；将草稿 PR 标记为待评审时会测试该提交，也可手动选择提交所在分支运行。完整结果包包含 XCTest 截图。
 
-真机验证结果和复验决定见 [B1b 验收交接说明](docs/handoff/B1b-acceptance.md)。
+新版导航见 [界面方案与执行计划](docs/design/2026-12-12-ios-navigation.md)。此前的真机验证见 [B1b 验收交接说明](docs/handoff/B1b-acceptance.md)。
 
 ## 工程边界
 

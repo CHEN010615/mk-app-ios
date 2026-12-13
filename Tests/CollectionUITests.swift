@@ -7,9 +7,38 @@ final class CollectionUITests: XCTestCase {
     }
 
     @MainActor
+    func testCollectionSwitchPreservesGroupAndActions() {
+        let app = launch()
+        openCollectionSection("文档", in: app)
+        let group = app.buttons["documents.group"]
+        XCTAssertTrue(group.waitForExistence(timeout: 10))
+        group.tap()
+        app.buttons["笔记"].tap()
+        let section = app.segmentedControls["collection.section"]
+        section.buttons["向量库"].tap()
+        XCTAssertTrue(app.buttons["libraries.create"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["documents.import"].exists)
+        attach("资料 · 向量库", app: app)
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'libraries.row.'")).firstMatch.tap()
+        let member = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'libraries.member-status.'")).firstMatch
+        XCTAssertTrue(member.waitForExistence(timeout: 10))
+        app.tabBars.buttons["问答"].tap()
+        XCTAssertTrue(app.segmentedControls["ask.mode"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["资料"].tap()
+        XCTAssertTrue(member.waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(section.buttons["向量库"].isSelected)
+        section.buttons["文档"].tap()
+        XCTAssertTrue(app.buttons["documents.import"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["libraries.create"].exists)
+        XCTAssertTrue(group.staticTexts["笔记"].exists)
+        attach("资料 · 保留分组", app: app)
+    }
+
+    @MainActor
     func testImportSelectsGroupAndOpensTheSystemPicker() {
         let app = launch()
-        openTab("文档", in: app)
+        openCollectionSection("文档", in: app)
         let importButton = app.buttons["documents.import"]
         XCTAssertTrue(importButton.waitForExistence(timeout: 10))
         importButton.tap()
@@ -29,7 +58,7 @@ final class CollectionUITests: XCTestCase {
     @MainActor
     func testReportsAConflictingGroupName() {
         let app = launch()
-        openTab("文档", in: app)
+        openCollectionSection("文档", in: app)
         app.buttons["documents.groups"].tap()
 
         func createGroup() {
@@ -52,7 +81,7 @@ final class CollectionUITests: XCTestCase {
     func testImportsFileAndSkipsDuplicate() {
         let run = UUID()
         let app = launch(importRun: run)
-        openTab("文档", in: app)
+        openCollectionSection("文档", in: app)
         app.buttons["documents.import"].tap()
 
         chooseFile("B1B-Import", run: run, in: app)
@@ -69,7 +98,7 @@ final class CollectionUITests: XCTestCase {
     func testImportsNestedFolder() {
         let run = UUID()
         let app = launch(importRun: run)
-        openTab("文档", in: app)
+        openCollectionSection("文档", in: app)
         app.buttons["documents.import"].tap()
 
         chooseFolder("B1B-Import-Folder", run: run, in: app)
@@ -82,7 +111,7 @@ final class CollectionUITests: XCTestCase {
     func testShowsFileFailuresFromAnImport() {
         let run = UUID()
         let app = launch(scenario: "errors", importRun: run)
-        openTab("文档", in: app)
+        openCollectionSection("文档", in: app)
         app.buttons["documents.import"].tap()
 
         chooseFolder("B1B-Error-Folder", run: run, in: app)
@@ -106,7 +135,7 @@ final class CollectionUITests: XCTestCase {
     func testRetriesFailedEmbedding() {
         let run = UUID()
         let app = launch(scenario: "errors", importRun: run)
-        openTab("文档", in: app)
+        openCollectionSection("文档", in: app)
         app.buttons["documents.import"].tap()
         chooseFolder("B1B-Model-Folder", run: run, in: app)
         XCTAssertTrue(app.staticTexts["已导入 · 5"].waitForExistence(timeout: 15))
@@ -176,7 +205,7 @@ final class CollectionUITests: XCTestCase {
         let originalID = try XCTUnwrap(original.value as? String)
         XCTAssertFalse(originalID.isEmpty)
 
-        openTab("向量库", in: app)
+        openCollectionSection("向量库", in: app)
         let library = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "libraries.row.", "A9 取消向量化")
         ).firstMatch
@@ -205,7 +234,7 @@ final class CollectionUITests: XCTestCase {
 
     @MainActor
     private func createLibrary(_ title: String, in app: XCUIApplication, selecting selection: NSPredicate) {
-        openTab("向量库", in: app)
+        openCollectionSection("向量库", in: app)
         let create = app.buttons["libraries.create"]
         XCTAssertTrue(create.waitForExistence(timeout: 10))
         create.tap()
@@ -242,7 +271,7 @@ final class CollectionUITests: XCTestCase {
             addTeardownBlock { @MainActor in
                 app.launchArguments.append("-MKRemoveImportFixtures")
                 app.launch()
-                XCTAssertTrue(app.tabBars.buttons["文档"].waitForExistence(timeout: 15), "本轮导入夹具未清理成功")
+                XCTAssertTrue(app.tabBars.buttons["资料"].waitForExistence(timeout: 15), "本轮导入夹具未清理成功")
             }
         }
         app.launch()
@@ -250,10 +279,13 @@ final class CollectionUITests: XCTestCase {
     }
 
     @MainActor
-    private func openTab(_ title: String, in app: XCUIApplication) {
-        let tab = app.tabBars.buttons[title]
+    private func openCollectionSection(_ title: String, in app: XCUIApplication) {
+        let tab = app.tabBars.buttons["资料"]
         XCTAssertTrue(tab.waitForExistence(timeout: 15))
         tab.tap()
+        let section = app.segmentedControls["collection.section"].buttons[title]
+        XCTAssertTrue(section.waitForExistence(timeout: 10))
+        section.tap()
     }
 
     @MainActor
