@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG && !MK_REAL_CORE
 import MKCore
 import MKCoreAdapters
 import SwiftUI
@@ -60,18 +60,15 @@ enum UITestFixtures {
     }
 
     @MainActor
-    static func prepareFirstChat(core: Core, directory: URL) async throws {
+    static func prepareFirstChat(core: Core, providers: ProviderStore, directory: URL) async throws {
         let id = try await importDocument(core: core, directory: directory)
         _ = try await core.libraries().createLibrary(name: "测试资料库", selection: [.document(id: id)])
-        let providers = core.providers()
-        let provider = try await providers.createCustomProvider(input: CustomProviderInput(
-            name: "测试厂商", apiFormat: .openAi, baseUrl: "https://example.com/v1"
-        ))
-        let model = try await providers.addModel(id: provider.id, input: ChatModelInput(
-            name: "test-model", contextWindow: nil, maxOutput: nil
-        ))
-        try await providers.setApiKey(id: provider.id, key: String(repeating: "d", count: 16))
-        try await providers.setDefaultModel(model: ModelRef(providerId: provider.id, modelId: model.id))
+        let provider = try await providers.saveConnection(
+            id: nil, name: "测试厂商", baseUrl: "https://example.com/v1", apiFormat: .openAi,
+            firstModel: "test-model", key: "ui-test-sample"
+        )
+        guard let model = provider.models.first else { preconditionFailure("Missing first chat fixture model") }
+        try providers.setDefaultModel(ModelRef(providerId: provider.id, modelId: model.id))
     }
 }
 

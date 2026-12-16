@@ -210,6 +210,17 @@
         }
       }
     },
+    "conversation.removed-model": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型已移除"
+          }
+        }
+      }
+    },
     "conversation.rename": {
       "extractionState": "manual",
       "localizations": {

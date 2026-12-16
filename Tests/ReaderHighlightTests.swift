@@ -57,7 +57,7 @@ final class ReaderHighlightTests: XCTestCase {
                 dataDir: directory.appending(path: "data").path, cacheDir: directory.appending(path: "cache").path,
                 device: DeviceProfile(maxThreads: 2, memoryBudgetMb: 256, embedBatchSize: 8),
                 fake: FakeOptions(scenario: "default", speed: 1, persist: false)
-            ), secretStore: DiagnosticSecretStore(),
+            ),
             backgroundScheduler: ForegroundOnlyScheduler(), sourceResolver: BookmarkSourceResolver()
         )
         let libraries = try await core.libraries().listLibraries()

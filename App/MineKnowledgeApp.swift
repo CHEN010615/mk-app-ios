@@ -1,6 +1,11 @@
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+import MKRealPages
+#else
 import MKCoreAdapters
 import MKPages
+#endif
 import SwiftUI
 import UIKit
 
@@ -16,7 +21,7 @@ struct MineKnowledgeApp: App {
                 fileSource: { PickerFileSource(url: $0) },
                 folderSource: { PickerFolderSource(url: $0) }
             )
-                #if DEBUG && targetEnvironment(simulator)
+                #if DEBUG && targetEnvironment(simulator) && !MK_REAL_CORE
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if let fixture = runtime.embeddingCancellation { fixture.diagnostics }
                 }
@@ -24,8 +29,11 @@ struct MineKnowledgeApp: App {
                     runtime.embeddingCancellation?.retryID = id
                 })
                 #endif
-                .environment(\.beginConversationAnswer, { jobs in
-                    let grant = BackgroundGrant(jobs: jobs)
+                .environment(\.beginOnlineRequest, {
+                    guard case let .ready(core, providers) = runtime.page else {
+                        preconditionFailure("Online requests require an open workspace")
+                    }
+                    let grant = BackgroundGrant(jobs: core.jobs(), providers: providers)
                     return { grant.end() }
                 })
                 .onChange(of: scenePhase, initial: true) { _, phase in
@@ -42,9 +50,10 @@ private final class CoreRuntime {
     private(set) var page = LaunchPage.State.opening
     private var started = false
     private var core: Core?
+    private var providers: ProviderStore?
     private var inBackground = false
     private var transition: Task<Void, Never>?
-    #if DEBUG && targetEnvironment(simulator)
+    #if DEBUG && targetEnvironment(simulator) && !MK_REAL_CORE
     var embeddingCancellation: UITestEmbeddingCancellation?
     #endif
 
@@ -52,14 +61,18 @@ private final class CoreRuntime {
         guard !started else { return }
         started = true
 
+        #if MK_REAL_CORE
+        let directories = CoreDirectories.real
+        let testRun: URL? = nil
+        let fakeOptions: FakeOptions? = nil
+        #else
+        let directories = CoreDirectories.fake
         var fakeOptions = FakeOptions(scenario: "default", speed: 1, persist: true)
-        var secrets = KeychainSecretStore()
         var testRun: URL?
         #if DEBUG
         if let scenario = ProcessInfo.processInfo.environment["MK_UI_TEST_SCENARIO"] {
             // Exercise the published Fake scenarios without changing the installed user's library.
             testRun = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-            secrets = KeychainSecretStore(service: "com.mineknowledge.ios.fake.ui-tests")
             var speed: Float = ProcessInfo.processInfo.arguments.contains("-MKSlowAnswerUITest") ? 0.2 : 4
             #if targetEnvironment(simulator)
             if ProcessInfo.processInfo.environment["MK_UI_TEST_EMBED_CANCELLATION"] != nil { speed = 1 }
@@ -67,19 +80,18 @@ private final class CoreRuntime {
             fakeOptions = FakeOptions(scenario: scenario, speed: speed, persist: false)
         }
         #endif
+        #endif
         do {
-            let data = try testRun?.appending(path: "data") ?? CoreDirectories.prepareData(in: .applicationSupportDirectory)
-            let cache = testRun?.appending(path: "cache") ?? CoreDirectories.cache
+            let data = try testRun?.appending(path: "data") ?? directories.prepareData(in: .applicationSupportDirectory)
+            let cache = testRun?.appending(path: "cache") ?? directories.cache
             let config = CoreConfig(
                 dataDir: data.path,
                 cacheDir: cache.path,
                 device: DeviceProfile(maxThreads: 4, memoryBudgetMb: 512, embedBatchSize: 16),
                 fake: fakeOptions
             )
-            #if DEBUG
-            if ProcessInfo.processInfo.environment["MK_UI_TEST_SCENARIO"] != nil {
-                for key in try secrets.listKeys() { try secrets.delete(key: key) }
-                #if targetEnvironment(simulator)
+            #if DEBUG && targetEnvironment(simulator) && !MK_REAL_CORE
+            if testRun != nil {
                 if let runID = ProcessInfo.processInfo.environment["MK_UI_TEST_IMPORT_RUN_ID"] {
                     let directory = UITestFixtures.directory(for: runID)
                     if ProcessInfo.processInfo.arguments.contains("-MKRemoveImportFixtures") {
@@ -88,21 +100,52 @@ private final class CoreRuntime {
                         try UITestFixtures.prepare(in: directory)
                     }
                 }
-                #endif
             }
             #endif
             let opened = try await openCore(
                 config: config,
-                secretStore: secrets,
                 backgroundScheduler: ForegroundOnlyScheduler(),
                 sourceResolver: BookmarkSourceResolver()
             )
-            #if DEBUG
+            #if MK_REAL_CORE
+            let scope = ProviderScope.real
+            #else
+            let scope: ProviderScope = fakeOptions.persist
+                ? .fake(dataDirectory: data, scenario: fakeOptions.scenario)
+                : .uiTest(scenario: fakeOptions.scenario)
+            #endif
+            await finishOpening(opened, scope: scope, testRun: testRun)
+        } catch {
+            displayFailure(error)
+        }
+    }
+
+    private func finishOpening(_ opened: Core, scope: ProviderScope, testRun: URL?) async {
+        let providers: ProviderStore
+        do {
+            providers = try await ProviderStore(
+                chats: opened.chats(), credentials: KeychainSecretStore(service: scope.service),
+                scope: scope, root: testRun ?? .applicationSupportDirectory
+            )
+        } catch CoreError.Failure(let status) {
+            // A retry must keep the open Core and its data directory lock.
+            page = .configurationFailed(status) { [weak self] in
+                self?.page = .opening
+                Task { await self?.finishOpening(opened, scope: scope, testRun: testRun) }
+            }
+            return
+        } catch {
+            displayFailure(error)
+            return
+        }
+
+        do {
+            #if DEBUG && !MK_REAL_CORE
             if let testRun, ProcessInfo.processInfo.arguments.contains("-MKFirstChatUITest") {
-                try await UITestFixtures.prepareFirstChat(core: opened, directory: testRun)
+                try await UITestFixtures.prepareFirstChat(core: opened, providers: providers, directory: testRun)
             }
             #endif
-            #if DEBUG && targetEnvironment(simulator)
+            #if DEBUG && targetEnvironment(simulator) && !MK_REAL_CORE
             if let testRun, let value = ProcessInfo.processInfo.environment["MK_UI_TEST_EMBED_CANCELLATION"] {
                 guard let timing = UITestEmbeddingCancellation.Timing(rawValue: value) else {
                     preconditionFailure("Invalid A9 cancellation timing")
@@ -113,10 +156,11 @@ private final class CoreRuntime {
             }
             #endif
             core = opened
+            self.providers = providers
             let jobs = opened.jobs()
             let changes = opened.watchChanges().events()
-            await enqueueTransition(jobs: jobs, background: inBackground).value
-            if case .opening = page { page = .ready(opened) }
+            await enqueueTransition(jobs: jobs, providers: providers, background: inBackground).value
+            if case .opening = page { page = .ready(opened, providers) }
 
             try await updateIdleTimer(jobs)
             for try await change in changes {
@@ -135,12 +179,12 @@ private final class CoreRuntime {
         guard background != inBackground else { return }
         inBackground = background
         if background { UIApplication.shared.isIdleTimerDisabled = false }
-        if let core { enqueueTransition(jobs: core.jobs(), background: background) }
+        if let core, let providers { enqueueTransition(jobs: core.jobs(), providers: providers, background: background) }
     }
 
     @discardableResult
-    private func enqueueTransition(jobs: JobService, background: Bool) -> Task<Void, Never> {
-        let grant = background ? BackgroundGrant(jobs: jobs) : nil
+    private func enqueueTransition(jobs: JobService, providers: ProviderStore, background: Bool) -> Task<Void, Never> {
+        let grant = background ? BackgroundGrant(jobs: jobs, providers: providers) : nil
         let preceding = transition
         // UniFFI calls outlive Swift cancellation, so transitions run in arrival order.
         let next = Task {
@@ -151,6 +195,7 @@ private final class CoreRuntime {
                     try await jobs.enterBackground()
                 } else {
                     try await jobs.enterForeground()
+                    providers.resumePreparations()
                 }
             } catch {
                 displayFailure(error)
@@ -162,7 +207,7 @@ private final class CoreRuntime {
 
     private func updateIdleTimer(_ jobs: JobService) async throws {
         let current = try await jobs.listJobs()
-        #if DEBUG && targetEnvironment(simulator)
+        #if DEBUG && targetEnvironment(simulator) && !MK_REAL_CORE
         embeddingCancellation?.jobs = current
         #endif
         UIApplication.shared.isIdleTimerDisabled = !inBackground && current.contains { job in
@@ -190,12 +235,16 @@ private final class CoreRuntime {
 private final class BackgroundGrant {
     private var identifier = UIBackgroundTaskIdentifier.invalid
 
-    init(jobs: JobService) {
+    init(jobs: JobService, providers: ProviderStore) {
         identifier = UIApplication.shared.beginBackgroundTask { [weak self] in
+            providers.expirePreparations()
             jobs.suspendStreams()
             self?.end()
         }
-        if identifier == .invalid { jobs.suspendStreams() }
+        if identifier == .invalid {
+            providers.expirePreparations()
+            jobs.suspendStreams()
+        }
     }
 
     func end() {

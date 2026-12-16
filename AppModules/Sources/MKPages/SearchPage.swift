@@ -1,6 +1,10 @@
 import Foundation
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+#else
 import MKCoreAdapters
+#endif
 import SwiftUI
 
 struct AskPage: View {

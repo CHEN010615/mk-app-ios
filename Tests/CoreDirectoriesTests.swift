@@ -6,12 +6,26 @@ import XCTest
 final class CoreDirectoriesTests: XCTestCase {
     func testCreatesDataDirectoryExcludedFromBackup() throws {
         let support = try temporarySupportDirectory()
-        let data = try CoreDirectories.prepareData(in: support)
+        let data = try CoreDirectories.fake.prepareData(in: support)
 
         XCTAssertEqual(data, support.appending(path: "MineKnowledge", directoryHint: .isDirectory))
         let values = try data.resourceValues(forKeys: [.isDirectoryKey, .isExcludedFromBackupKey])
         XCTAssertEqual(values.isDirectory, true)
         XCTAssertEqual(values.isExcludedFromBackup, true)
+    }
+
+    func testRealStorageIsPrivateAndIndependentOfTheExistingFake() throws {
+        let root = try temporarySupportDirectory()
+        let fake = try CoreDirectories.fake.prepareData(in: root)
+        let marker = fake.appending(path: "saved")
+        try Data([42]).write(to: marker)
+
+        let real = try CoreDirectories.real.prepareData(in: root)
+        XCTAssertNotEqual(real, fake)
+        XCTAssertNotEqual(CoreDirectories.real.cache, CoreDirectories.fake.cache)
+        XCTAssertEqual(try real.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: real.appending(path: "saved").path))
+        XCTAssertEqual(try Data(contentsOf: marker), Data([42]))
     }
 
     func testExistingDataDirectoryIsExcludedOnEveryLaunch() throws {
@@ -25,7 +39,7 @@ final class CoreDirectoriesTests: XCTestCase {
         try Data([42]).write(to: marker)
 
         for _ in 0..<2 {
-            let data = try CoreDirectories.prepareData(in: support)
+            let data = try CoreDirectories.fake.prepareData(in: support)
             XCTAssertEqual(try data.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
         }
         XCTAssertEqual(try Data(contentsOf: marker), Data([42]))
@@ -35,7 +49,7 @@ final class CoreDirectoriesTests: XCTestCase {
         let support = try temporarySupportDirectory()
         try Data().write(to: support.appending(path: "MineKnowledge"))
 
-        XCTAssertThrowsError(try CoreDirectories.prepareData(in: support)) { error in
+        XCTAssertThrowsError(try CoreDirectories.fake.prepareData(in: support)) { error in
             guard case AdapterError.Failure(code: 50001) = error else {
                 return XCTFail("Expected FileUnreadable")
             }

@@ -22,7 +22,7 @@ struct SettingsPage: View {
                 }
                 Text(settingsText("models.title")).font(.headline).padding(.top, 8)
                 NavigationLink {
-                    SettingsProvidersPage(core: core)
+                    SettingsProvidersPage()
                 } label: {
                     settingsEntry(
                         title: "providers.title", detail: "providers.detail", icon: "server.rack"

@@ -25,7 +25,7 @@
 
 core 的对外接口是 App 唯一的依据。**接口以两份东西为准：**
 
-- **编译期的事实**：`mk-core` 发布 tag 里自动生成的 Swift 绑定（模块 `MKCore`，随 SwiftPM 的 `MKCoreFake` product 提供）。本工程依赖的 tag 写在 `Package.resolved` 和 README 里，当前是 `v0.2.0-rc.2`。
+- **编译期的事实**：`mk-core` 发布 tag 里自动生成的 Swift 绑定（两个 SwiftPM 产品共用模块 `MKCore`）。工程与 AppModules 通过各自的 `Package.resolved` 锁定 `v0.3.0`。
 - **语义**：`../MineKnowledge/docs/api-v0.md` 和 `docs/status-codes.md`。
 
 绑定和文档不一致、或文档没说清楚时：**停下来写下来问**（用户或编排者），不按猜测实现。
@@ -48,7 +48,7 @@ core 的对外接口是 App 唯一的依据。**接口以两份东西为准：**
 - `App/`：组合根，**唯一**调用 `openCore` 和创建适配器具体实例的地方，管理 Core 生命周期。
 - `AppModules/Sources/MKCoreAdapters/`：不依赖 SwiftUI 的平台基础代码（5 个平台适配器、流的包装、状态码到文案的映射）。
 - `AppModules/Sources/MKPages/`：SwiftUI 页面和中文 String Catalog。页面只依赖 core 生成的接口类型和 `MKCoreAdapters` 的包装，**不能引用 `openCore` 和适配器的具体类型**，`scripts/check-page-boundary.py` 在 CI 里检查，违规时 CI 失败。
-- 当前只有 `MineKnowledge Fake` 这个 target（依赖 `MKCoreFake`）。真实版 target 等 core 发布真实版（`MKCore` product）后由编排者安排，现在不建空壳。一个 target 只能依赖一个 product。
+- `MineKnowledge` 使用 `MKCore`，`MineKnowledge Fake` 和回归测试使用 `MKCoreFake`。两个版本共用 AppModules 源码，每个进程只能链接一个 Core 产品。
 
 ## 4. 不写防御性代码（Swift 版）
 
@@ -68,6 +68,7 @@ core 的对外接口是 App 唯一的依据。**接口以两份东西为准：**
 
 ```bash
 scripts/check-page-boundary.py
+scripts/check-core-products.py
 xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' \
   -derivedDataPath "$TMPDIR/mk-ios-derived" -onlyUsePackageVersionsFromResolvedFile \

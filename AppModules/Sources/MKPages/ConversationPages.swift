@@ -1,5 +1,9 @@
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+#else
 import MKCoreAdapters
+#endif
 import SwiftUI
 
 func conversationText(_ key: String, _ arguments: CVarArg...) -> String {
@@ -28,6 +32,7 @@ private struct ConversationFailure: View {
 }
 
 struct ChatsPage: View {
+    @Environment(ProviderStore.self) private var providers
     let core: Core
     @State private var libraries: [LibrarySummary]?
     @State private var selection: ChatSummary?
@@ -82,7 +87,7 @@ struct ChatsPage: View {
         }
         .disabled(creating)
         .navigationDestination(item: $selection) { chat in
-            ConversationPage(core: core, chatID: chat.id)
+            ConversationPage(core: core, providers: providers, chatID: chat.id)
         }
         .task { await observeLibraries() }
         .refreshable { await load() }
@@ -115,7 +120,7 @@ struct ChatsPage: View {
         failure = nil
         defer { creating = false }
         do {
-            selection = try await core.chats().createChat(libraryId: library.id, model: nil)
+            selection = try await providers.createChat(libraryID: library.id, model: nil)
         } catch {
             failure = pageError(error)
         }
@@ -123,7 +128,7 @@ struct ChatsPage: View {
 }
 
 struct ConversationPage: View {
-    @Environment(\.beginConversationAnswer) private var beginAnswer
+    @Environment(\.beginOnlineRequest) private var beginAnswer
     @FocusState private var questionFocused: Bool
     @State private var detail: ConversationDetail
     @State private var renaming = false
@@ -131,8 +136,8 @@ struct ConversationPage: View {
     @State private var pickingModel = false
     @State private var citedHit: Hit?
 
-    init(core: Core, chatID: String) {
-        _detail = State(initialValue: ConversationDetail(core: core, id: chatID))
+    init(core: Core, providers: ProviderStore, chatID: String) {
+        _detail = State(initialValue: ConversationDetail(core: core, providers: providers, id: chatID))
     }
 
     var body: some View {
@@ -172,7 +177,6 @@ struct ConversationPage: View {
                         Button(conversationText("conversation.choose-model"), systemImage: "cpu") {
                             pickingModel = true
                         }
-                        .disabled(detail.isBusy)
                         Button(conversationText("conversation.rename"), systemImage: "pencil") {
                             title = chat.summary.title
                             renaming = true
@@ -234,7 +238,7 @@ struct ConversationPage: View {
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("conversation.question")
 
-            if detail.live != nil {
+            if detail.live != nil || detail.isSubmitting {
                 Button {
                     Task { await detail.stop() }
                 } label: {
@@ -273,6 +277,16 @@ struct ConversationPage: View {
             Label(conversationText("conversation.library-title", chat.summary.libraryName), systemImage: "books.vertical")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if let current = detail.providers.model(chat.summary.model) {
+                Text(verbatim: current.name)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("conversation.current-model")
+            } else {
+                Text(conversationText("conversation.removed-model"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
             if chat.summary.readOnly {
                 Label(statusMessage(for: 40303), systemImage: "lock")
                     .font(.subheadline)
@@ -380,7 +394,6 @@ private struct ConversationModelPicker: View {
     let detail: ConversationDetail
     let currentModel: ModelRef
     @Environment(\.dismiss) private var dismiss
-    @State private var providers: [Provider]?
     @State private var failure: Status?
     @State private var saving = false
 
@@ -391,30 +404,25 @@ private struct ConversationModelPicker: View {
                     Text(verbatim: statusMessage(for: failure.code))
                         .foregroundStyle(.secondary)
                 }
-                if let providers {
-                    if providers.isEmpty {
-                        ContentUnavailableView(conversationText("conversation.no-model"), systemImage: "cpu")
-                    }
-                    ForEach(providers, id: \.id) { provider in
-                        Section(provider.name) {
-                            ForEach(provider.models, id: \.id) { model in
-                                let selected = ModelRef(providerId: provider.id, modelId: model.id)
-                                Button {
-                                    Task { await save(selected) }
-                                } label: {
-                                    HStack {
-                                        Text(verbatim: model.name)
-                                        Spacer()
-                                        if currentModel == selected { Image(systemName: "checkmark") }
-                                    }
+                let providers = detail.providers.configured
+                if providers.isEmpty {
+                    ContentUnavailableView(conversationText("conversation.no-model"), systemImage: "cpu")
+                }
+                ForEach(providers, id: \.id) { provider in
+                    Section(provider.name) {
+                        ForEach(provider.models, id: \.id) { model in
+                            let selected = ModelRef(providerId: provider.id, modelId: model.id)
+                            Button {
+                                Task { await save(selected) }
+                            } label: {
+                                HStack {
+                                    Text(verbatim: model.name)
+                                    Spacer()
+                                    if currentModel == selected { Image(systemName: "checkmark") }
                                 }
                             }
                         }
                     }
-                } else if failure == nil {
-                    ProgressView()
-                } else if failure?.retryable == true {
-                    Button(conversationText("conversation.retry-load")) { Task { await load() } }
                 }
             }
             .disabled(saving)
@@ -425,18 +433,8 @@ private struct ConversationModelPicker: View {
                     Button(conversationText("conversation.cancel")) { dismiss() }
                 }
             }
-            .task { await load() }
         }
         .interactiveDismissDisabled(saving)
-    }
-
-    private func load() async {
-        do {
-            providers = try await detail.core.providers().listProviders().filter { $0.hasApiKey && !$0.models.isEmpty }
-            failure = nil
-        } catch {
-            failure = pageError(error)
-        }
     }
 
     private func save(_ model: ModelRef) async {

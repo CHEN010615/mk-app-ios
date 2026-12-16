@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "providers": [
+    {
+      "id": "provider-openai",
+      "name": "OpenAI",
+      "api_format": "OpenAi",
+      "base_url": "https://api.openai.com/v1",
+      "models": [
+        {
+          "id": "gpt-4o",
+          "name": "gpt-4o",
+          "context_window": 6240,
+          "max_output": 16384,
+          "is_builtin": true
+        },
+        {
+          "id": "gpt-4o-mini",
+          "name": "gpt-4o-mini",
+          "context_window": 128000,
+          "max_output": 16384,
+          "is_builtin": true
+        },
+        {
+          "id": "extra",
+          "name": "manual",
+          "context_window": 8192,
+          "max_output": 2048,
+          "is_builtin": false
+        }
+      ],
+      "kind": {
+        "Builtin": {
+          "vendor": "openai"
+        }
+      }
+    },
+    {
+      "id": "provider-anthropic",
+      "name": "Anthropic",
+      "api_format": "Anthropic",
+      "base_url": "https://api.anthropic.com",
+      "models": [
+        {
+          "id": "claude-sonnet",
+          "name": "claude-sonnet-5-5",
+          "context_window": 200000,
+          "max_output": 64000,
+          "is_builtin": true
+        },
+        {
+          "id": "claude-haiku",
+          "name": "claude-haiku-5-5",
+          "context_window": 200000,
+          "max_output": 64000,
+          "is_builtin": true
+        }
+      ],
+      "kind": {
+        "Builtin": {
+          "vendor": "anthropic"
+        }
+      }
+    },
+    {
+      "id": "provider-deepseek",
+      "name": "DeepSeek",
+      "api_format": "OpenAi",
+      "base_url": "https://api.deepseek.com/v1",
+      "models": [
+        {
+          "id": "deepseek-chat",
+          "name": "deepseek-chat",
+          "context_window": 64000,
+          "max_output": 8192,
+          "is_builtin": true
+        }
+      ],
+      "kind": {
+        "Builtin": {
+          "vendor": "deepseek"
+        }
+      }
+    },
+    {
+      "id": "old-custom",
+      "name": "old-custom",
+      "api_format": "OpenAi",
+      "base_url": "https://example.invalid/v1",
+      "kind": "Custom",
+      "models": [
+        {
+          "id": "old-model",
+          "name": "test-model",
+          "context_window": 9000,
+          "max_output": 1500,
+          "is_builtin": false
+        }
+      ]
+    },
+    {
+      "id": "needs-url",
+      "name": "needs-url",
+      "api_format": "OpenAi",
+      "base_url": null,
+      "kind": "Custom",
+      "models": [
+        {
+          "id": "old-model",
+          "name": "test-model",
+          "context_window": 9000,
+          "max_output": 1500,
+          "is_builtin": false
+        }
+      ]
+    }
+  ],
+  "default_model": {
+    "provider_id": "old-custom",
+    "model_id": "old-model"
+  }
+}

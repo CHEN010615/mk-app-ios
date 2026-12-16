@@ -240,9 +240,119 @@ final class SettingsUITests: XCTestCase {
 
         let version = app.staticTexts["mkcore.version"]
         XCTAssertTrue(version.waitForExistence(timeout: 5))
-        XCTAssertEqual(version.label, "0.2.0")
+        XCTAssertEqual(version.label, "0.3.0")
         XCTAssertTrue(app.buttons["settings-providers"].exists)
         XCTAssertTrue(app.buttons["settings-embedding"].exists)
+    }
+
+    @MainActor
+    func testBuiltInConnectionCanTestSavedKeyAndSwitchModels() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        openSettings(app)
+        app.buttons["settings-providers"].tap()
+        let openAI = app.staticTexts["OpenAI"].firstMatch
+        XCTAssertTrue(openAI.waitForExistence(timeout: 5))
+        attach(app, name: "模型接入")
+        openAI.tap()
+        let edit = app.buttons["settings-edit-connection"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        attach(app, name: "内置厂商")
+        edit.tap()
+
+        let model = app.textFields["settings-connection-model"]
+        XCTAssertTrue(model.waitForExistence(timeout: 5))
+        attach(app, name: "内置厂商连接")
+        XCTAssertFalse(app.textFields["settings-provider-url"].exists)
+        XCTAssertEqual(model.value as? String, "gpt-4o")
+        let key = app.secureTextFields["settings-provider-key"]
+        XCTAssertEqual(key.value as? String, key.placeholderValue)
+        let test = app.buttons["settings-test-connection"]
+        XCTAssertTrue(test.isEnabled)
+        test.tap()
+        let latency = app.staticTexts["settings-connection-latency"]
+        XCTAssertTrue(latency.waitForExistence(timeout: 5))
+        app.buttons["settings-test-models"].tap()
+        app.buttons["gpt-4o-mini"].tap()
+        XCTAssertEqual(model.value as? String, "gpt-4o-mini")
+        XCTAssertFalse(latency.exists)
+        XCTAssertFalse(app.buttons["settings-provider-save"].isEnabled)
+    }
+
+    @MainActor
+    func testCustomConnectionShowsFormatAndChecksAddressBeforeSaving() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        openConnectionEditor(app)
+
+        let name = app.textFields["settings-provider-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        attach(app, name: "自定义厂商连接")
+        app.segmentedControls.buttons["Anthropic"].tap()
+        XCTAssertTrue(app.staticTexts["settings-url-hint"].label.contains("/v1/messages"))
+        enter("Example\n", in: name)
+        let address = app.textFields["settings-provider-url"]
+        address.typeText("example.com")
+        XCTAssertEqual(address.value as? String, "example.com")
+        XCTAssertFalse(app.buttons["settings-provider-save"].isEnabled)
+        XCTAssertTrue(app.staticTexts["settings-url-hint"].label.contains("https://"))
+        address.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "example.com".count) + "https://example.com")
+        XCTAssertTrue(app.buttons["settings-provider-save"].isEnabled)
+        XCTAssertFalse(app.buttons["settings-test-connection"].isEnabled)
+    }
+
+    @MainActor
+    func testProtocolChangeRequiresFreshKeyForProbe() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "empty"
+        app.launchArguments.append("-MKFirstChatUITest")
+        app.launch()
+        openSettings(app)
+        app.buttons["settings-providers"].tap()
+        let provider = app.staticTexts["测试厂商"]
+        XCTAssertTrue(provider.waitForExistence(timeout: 10))
+        provider.tap()
+        app.buttons["settings-edit-connection"].tap()
+        let test = app.buttons["settings-test-connection"]
+        XCTAssertTrue(test.waitForExistence(timeout: 5))
+        XCTAssertTrue(test.isEnabled)
+        app.segmentedControls.buttons["Anthropic"].tap()
+        XCTAssertFalse(test.isEnabled)
+        XCTAssertTrue(app.staticTexts["settings-destination-warning"].exists)
+        enter("fixture-input", in: app.secureTextFields["settings-provider-key"], scrolling: app)
+        XCTAssertTrue(test.isEnabled)
+    }
+
+    @MainActor
+    func testModelLimitsAreOptionalPositiveNumbers() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["MK_UI_TEST_SCENARIO"] = "default"
+        app.launch()
+        openSettings(app)
+        app.buttons["settings-providers"].tap()
+        let provider = app.staticTexts["DeepSeek"]
+        XCTAssertTrue(provider.waitForExistence(timeout: 5))
+        provider.tap()
+        app.buttons["settings-add-model"].tap()
+        enter("extra-model", in: app.textFields["settings-model-name"])
+        let save = app.buttons["settings-model-save"]
+        XCTAssertTrue(save.isEnabled)
+        let limit = app.textFields["settings-model-context"]
+        enter("0", in: limit)
+        XCTAssertFalse(save.isEnabled)
+        attach(app, name: "模型长度校验")
+        limit.typeText(XCUIKeyboardKey.delete.rawValue + "16000")
+        XCTAssertTrue(save.isEnabled)
+        app.buttons["完成"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["extra-model"].waitForExistence(timeout: 5))
     }
 
     @MainActor

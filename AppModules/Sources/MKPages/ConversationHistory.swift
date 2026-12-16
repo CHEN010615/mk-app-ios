@@ -1,8 +1,13 @@
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+#else
 import MKCoreAdapters
+#endif
 import SwiftUI
 
 struct HistoryPage: View {
+    @Environment(ProviderStore.self) private var providers
     let core: Core
     @State private var entries: [Entry]?
     @State private var cursor: String?
@@ -70,12 +75,13 @@ struct HistoryPage: View {
         switch entry {
         case let .chat(chat):
             NavigationLink {
-                ConversationPage(core: core, chatID: chat.id)
+                ConversationPage(core: core, providers: providers, chatID: chat.id)
             } label: {
                 row(
                     title: chat.title.isEmpty ? conversationText("conversation.new") : chat.title,
                     library: chat.libraryName,
-                    kind: conversationText("history.online"),
+                    kind: providers.model(chat.model) == nil
+                        ? conversationText("conversation.removed-model") : conversationText("history.online"),
                     symbol: "bubble.left.and.bubble.right"
                 )
             }
@@ -159,7 +165,9 @@ struct HistoryPage: View {
         defer { deleting = false }
         do {
             switch entry {
-            case let .chat(chat): try await core.history().deleteChat(id: chat.id)
+            case let .chat(chat):
+                providers.cancelPreparation(chatID: chat.id)
+                try await core.history().deleteChat(id: chat.id)
             case let .search(search): try await core.history().deleteSearch(id: search.id)
             }
             await fetch()

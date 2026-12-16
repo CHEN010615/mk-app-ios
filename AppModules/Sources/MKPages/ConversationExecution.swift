@@ -1,31 +1,30 @@
 import Foundation
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+#else
 import MKCoreAdapters
+#endif
 import SwiftUI
 
-public typealias BeginConversationAnswer = @MainActor @Sendable (JobService) -> (@MainActor @Sendable () -> Void)
+public typealias BeginOnlineRequest = @MainActor @Sendable () -> (@MainActor @Sendable () -> Void)
 
-private enum ConversationAnswerKey: EnvironmentKey {
-    static let defaultValue: BeginConversationAnswer = { _ in
-        preconditionFailure("The app must provide conversation background execution")
+private enum OnlineRequestKey: EnvironmentKey {
+    static let defaultValue: BeginOnlineRequest = {
+        preconditionFailure("The app must provide background execution for online requests")
     }
 }
 
 public extension EnvironmentValues {
-    var beginConversationAnswer: BeginConversationAnswer {
-        get { self[ConversationAnswerKey.self] }
-        set { self[ConversationAnswerKey.self] = newValue }
+    var beginOnlineRequest: BeginOnlineRequest {
+        get { self[OnlineRequestKey.self] }
+        set { self[OnlineRequestKey.self] = newValue }
     }
 }
 
 @MainActor
 @Observable
 final class ConversationDetail {
-    enum Request: Equatable {
-        case question(String)
-        case retryLast
-    }
-
     struct LiveTurn {
         let id: String
         let question: String
@@ -34,6 +33,7 @@ final class ConversationDetail {
     }
 
     let core: Core
+    let providers: ProviderStore
     let id: String
     private(set) var chat: ChatDetail? {
         didSet {
@@ -49,12 +49,13 @@ final class ConversationDetail {
     private(set) var isSubmitting = false
     private(set) var isObserving = false
     private(set) var failure: Status?
-    private(set) var retryRequest: Request?
+    private(set) var retryRequest: ConversationRequest?
     private var observerID: UUID?
-    var consent: Request?
+    var consent: ConversationRequest?
     var draft = ""
 
-    init(core: Core, id: String) {
+    init(core: Core, providers: ProviderStore, id: String) {
+        self.providers = providers
         self.core = core
         self.id = id
     }
@@ -88,13 +89,13 @@ final class ConversationDetail {
         }
     }
 
-    func send(_ request: Request, acknowledgingPrivacy: Bool = false, begin: BeginConversationAnswer) {
+    func send(_ request: ConversationRequest, acknowledgingPrivacy: Bool = false, begin: BeginOnlineRequest) {
         guard let chat, !chat.summary.readOnly, !isBusy else { return }
         observerID = nil
         isSubmitting = true
         failure = nil
         retryRequest = nil
-        let end = begin(core.jobs())
+        let end = begin()
         let submittedDraft: String?
         if case let .question(question) = request,
            draft.trimmingCharacters(in: .whitespacesAndNewlines) == question {
@@ -105,26 +106,27 @@ final class ConversationDetail {
         // This request owns its answer observation and UIKit grant through the
         // terminal event, even when the user leaves this detail page.
         Task {
-            var unstartedRequest: Request? = request
+            var unstartedRequest: ConversationRequest? = request
             defer {
                 end()
                 isSubmitting = false
             }
             do {
-                if acknowledgingPrivacy {
-                    try await core.providers().acknowledgePrivacyNotice()
-                }
-                let chats = core.chats()
-                let stream: AnswerStream
-                switch request {
-                case let .question(question):
-                    stream = try await chats.ask(id: id, question: question)
-                    if let submittedDraft, draft == submittedDraft { draft = "" }
-                case .retryLast:
-                    stream = try await chats.retryLast(id: id)
-                }
+                let stream = try await providers.send(
+                    chat: chat.summary, request: request, acknowledgingPrivacy: acknowledgingPrivacy
+                )
+                if let submittedDraft, draft == submittedDraft { draft = "" }
                 unstartedRequest = nil
                 try await consume(stream, replacingLast: request == .retryLast, observer: nil)
+            } catch is CancellationError {
+                return
+            } catch CoreError.Failure(let status) where status.code == 40000 {
+                do {
+                    self.chat = try await core.chats().getChat(id: id)
+                    failure = status
+                } catch {
+                    show(error)
+                }
             } catch CoreError.Failure(let status) where status.code == 40302 {
                 consent = request
             } catch {
@@ -134,6 +136,7 @@ final class ConversationDetail {
     }
 
     func stop() async {
+        if providers.cancelPreparation(chatID: id) { return }
         do {
             try await core.chats().stop(id: id)
         } catch {
@@ -151,7 +154,7 @@ final class ConversationDetail {
     }
 
     func switchModel(_ model: ModelRef) async throws {
-        let summary = try await core.chats().switchModel(id: id, model: model)
+        let summary = try await providers.switchModel(chatID: id, model: model)
         chat?.summary = summary
         if failure?.code == 40402 { failure = nil }
     }
@@ -241,7 +244,7 @@ final class ConversationDetail {
         }
     }
 
-    private func show(_ error: Error, retry: Request? = nil) {
+    private func show(_ error: Error, retry: ConversationRequest? = nil) {
         let status = pageError(error)
         if status.code == 40400 {
             chat = nil

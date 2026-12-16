@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "providers": [
+    {
+      "id": "provider-openai",
+      "name": "OpenAI",
+      "api_format": "OpenAi",
+      "base_url": "https://api.openai.com/v1",
+      "models": [
+        {
+          "id": "gpt-4o",
+          "name": "gpt-4o",
+          "context_window": 128000,
+          "max_output": 16384
+        },
+        {
+          "id": "gpt-4o-mini",
+          "name": "gpt-4o-mini",
+          "context_window": 128000,
+          "max_output": 16384
+        }
+      ]
+    },
+    {
+      "id": "provider-anthropic",
+      "name": "Anthropic",
+      "api_format": "Anthropic",
+      "base_url": "https://api.anthropic.com",
+      "models": [
+        {
+          "id": "claude-sonnet",
+          "name": "claude-sonnet-5-5",
+          "context_window": 200000,
+          "max_output": 64000
+        },
+        {
+          "id": "claude-haiku",
+          "name": "claude-haiku-5-5",
+          "context_window": 200000,
+          "max_output": 64000
+        }
+      ]
+    },
+    {
+      "id": "provider-deepseek",
+      "name": "DeepSeek",
+      "api_format": "OpenAi",
+      "base_url": "https://api.deepseek.com/v1",
+      "models": [
+        {
+          "id": "deepseek-chat",
+          "name": "deepseek-chat",
+          "context_window": 64000,
+          "max_output": 8192
+        }
+      ]
+    }
+  ]
+}
