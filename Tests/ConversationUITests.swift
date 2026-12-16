@@ -153,6 +153,26 @@ final class ConversationAcceptanceUITests: XCTestCase {
     }
 
     @MainActor
+    func testDefaultModelChangeOnlyAppliesToNewChats() {
+        continueAfterFailure = false
+        let app = launch("default")
+        openConversation(in: app)
+        let selected = app.staticTexts["conversation.current-model"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 10))
+        XCTAssertEqual(selected.label, "gpt-4o")
+        app.tabBars.buttons["设置"].tap()
+        app.buttons["settings-providers"].tap()
+        app.buttons["settings-default-model"].tap()
+        app.buttons["gpt-4o-mini"].tap()
+        app.tabBars.buttons["问答"].tap()
+        XCTAssertEqual(selected.label, "gpt-4o")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["conversation.library"].firstMatch.tap()
+        XCTAssertTrue(selected.waitForExistence(timeout: 10))
+        XCTAssertEqual(selected.label, "gpt-4o-mini")
+    }
+
+    @MainActor
     func testDeletedChatClearsOpenConversation() {
         continueAfterFailure = false
         let app = openFirstConversation()
@@ -190,9 +210,12 @@ final class ConversationAcceptanceUITests: XCTestCase {
         app.sheets.buttons["删除模型"].tap()
         XCTAssertTrue(model.waitForNonExistence(timeout: 10))
         app.tabBars.buttons["问答"].tap()
+        XCTAssertTrue(app.staticTexts["模型已移除"].waitForExistence(timeout: 5))
         ask("Continue", in: app, handleConsent: true)
         XCTAssertTrue(app.staticTexts["请先选择模型"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["请在右上角的对话菜单中选择「切换模型」"].exists)
+        let input = app.descendants(matching: .any)["conversation.question"].firstMatch
+        XCTAssertEqual(input.value as? String, "Continue")
         app.buttons["对话操作"].tap()
         XCTAssertTrue(app.buttons["切换模型"].waitForExistence(timeout: 5))
         app.buttons["切换模型"].tap()

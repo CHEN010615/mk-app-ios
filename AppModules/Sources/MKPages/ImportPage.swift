@@ -1,5 +1,9 @@
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+#else
 import MKCoreAdapters
+#endif
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers

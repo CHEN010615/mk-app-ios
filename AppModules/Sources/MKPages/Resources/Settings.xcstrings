@@ -419,24 +419,24 @@
         }
       }
     },
-    "models.context.hint": {
+    "models.context.default": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "留空使用默认上下文长度。"
+            "value": "默认 8192"
           }
         }
       }
     },
-    "models.context.label": {
+    "models.context.preset": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上下文 %lld"
+            "value": "留空恢复预置值"
           }
         }
       }
@@ -463,6 +463,61 @@
         }
       }
     },
+    "models.first": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型 ID（选填）"
+          }
+        }
+      }
+    },
+    "models.first.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存时一并添加此模型"
+          }
+        }
+      }
+    },
+    "models.limits": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下文 %lld · 最多输出 %lld"
+          }
+        }
+      }
+    },
+    "models.limits.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请填写大于 0 的整数，或留空使用默认值。"
+          }
+        }
+      }
+    },
+    "models.limits.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长度限制（Token）"
+          }
+        }
+      }
+    },
     "models.name": {
       "extractionState": "manual",
       "localizations": {
@@ -474,13 +529,24 @@
         }
       }
     },
-    "models.output": {
+    "models.name.hint": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最多输出 %lld"
+            "value": "输入厂商提供的模型 ID"
+          }
+        }
+      }
+    },
+    "models.output.default": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认 2048"
           }
         }
       }
@@ -518,13 +584,13 @@
         }
       }
     },
-    "provider.connection": {
+    "provider.cleanup-failed": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接设置"
+            "value": "旧密钥已解绑，但未能从钥匙串删除。"
           }
         }
       }
@@ -540,6 +606,17 @@
         }
       }
     },
+    "provider.connection.test": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑与测试连接"
+          }
+        }
+      }
+    },
     "provider.delete": {
       "extractionState": "manual",
       "localizations": {
@@ -547,6 +624,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除厂商"
+          }
+        }
+      }
+    },
+    "provider.destination-warning": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地址或协议已更改。请重新输入 API Key。保存后，原厂商的默认选择会清空，旧对话需要重新选择模型。"
           }
         }
       }
@@ -617,6 +705,17 @@
         }
       }
     },
+    "provider.key.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入或粘贴 API Key"
+          }
+        }
+      }
+    },
     "provider.key.missing": {
       "extractionState": "manual",
       "localizations": {
@@ -628,13 +727,24 @@
         }
       }
     },
+    "provider.key.optional": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Key（选填）"
+          }
+        }
+      }
+    },
     "provider.key.replace": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入新 API Key"
+            "value": "留空使用已保存的密钥"
           }
         }
       }
@@ -650,6 +760,39 @@
         }
       }
     },
+    "provider.key.setup": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置 API Key"
+          }
+        }
+      }
+    },
+    "provider.key.storage": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Key 仅保存在这台设备的钥匙串中。"
+          }
+        }
+      }
+    },
+    "provider.load-error": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法载入模型配置"
+          }
+        }
+      }
+    },
     "provider.name": {
       "extractionState": "manual",
       "localizations": {
@@ -661,6 +804,39 @@
         }
       }
     },
+    "provider.name.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如，我的模型服务"
+          }
+        }
+      }
+    },
+    "provider.reload": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新载入配置"
+          }
+        }
+      }
+    },
+    "provider.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个模型 · %@"
+          }
+        }
+      }
+    },
     "provider.url": {
       "extractionState": "manual",
       "localizations": {
@@ -668,6 +844,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "服务地址"
+          }
+        }
+      }
+    },
+    "provider.url.anthropic": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://example.com"
+          }
+        }
+      }
+    },
+    "provider.url.hint.anthropic": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只填基础地址，系统会自动追加 /v1/messages。"
+          }
+        }
+      }
+    },
+    "provider.url.hint.openai": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只填基础地址，系统会自动追加 /chat/completions。"
+          }
+        }
+      }
+    },
+    "provider.url.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入完整的基础地址，例如 https://example.com。请移除账号、查询参数和片段。"
+          }
+        }
+      }
+    },
+    "provider.url.openai": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://example.com/v1"
+          }
+        }
+      }
+    },
+    "provider.url.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重新填写服务地址"
           }
         }
       }
@@ -727,6 +969,17 @@
         }
       }
     },
+    "test.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择测试模型"
+          }
+        }
+      }
+    },
     "test.latency": {
       "extractionState": "manual",
       "localizations": {
@@ -744,18 +997,40 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用于测试的模型 ID"
+            "value": "测试模型"
           }
         }
       }
     },
-    "test.title": {
+    "test.requirements": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连接测试"
+            "value": "填写服务地址、API Key 和模型 ID 后即可测试。"
+          }
+        }
+      }
+    },
+    "test.running": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在测试…"
+          }
+        }
+      }
+    },
+    "test.success": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接成功"
           }
         }
       }

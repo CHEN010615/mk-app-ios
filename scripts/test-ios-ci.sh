@@ -11,10 +11,18 @@ case "$1" in
   *) echo "Usage: $0 smoke|full" >&2; exit 2 ;;
 esac
 
-xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
-  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' \
+scripts/check-core-products.py
+common=(
+  -project MineKnowledge.xcodeproj -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0'
+  -clonedSourcePackagesDirPath "${RUNNER_TEMP}/MineKnowledgePackages"
+  -onlyUsePackageVersionsFromResolvedFile -packageAuthorizationProvider netrc
+  CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual
+  DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+)
+
+xcodebuild "${common[@]}" -scheme MineKnowledge \
+  -derivedDataPath "${RUNNER_TEMP}/MineKnowledgeRealDerivedData" build
+xcodebuild "${common[@]}" -scheme 'MineKnowledge Fake' \
   -derivedDataPath "${RUNNER_TEMP}/MineKnowledgeDerivedData" \
   -resultBundlePath "${RUNNER_TEMP}/MineKnowledge-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.xcresult" \
-  -onlyUsePackageVersionsFromResolvedFile -parallel-testing-enabled NO \
-  CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
-  DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= "${tests[@]}"
+  -parallel-testing-enabled NO "${tests[@]}"

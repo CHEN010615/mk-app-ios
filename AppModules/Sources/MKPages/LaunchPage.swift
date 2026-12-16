@@ -1,10 +1,16 @@
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+#else
+import MKCoreAdapters
+#endif
 import SwiftUI
 
 public struct LaunchPage: View {
     public enum State {
         case opening
-        case ready(Core)
+        case ready(Core, ProviderStore)
+        case configurationFailed(Status, retry: @MainActor () -> Void)
         case failed(code: UInt32)
     }
 
@@ -32,8 +38,17 @@ public struct LaunchPage: View {
             } description: {
                 Text(verbatim: statusMessage(for: code))
             }
-        case let .ready(core):
+        case let .configurationFailed(status, retry):
+            ContentUnavailableView {
+                Label(settingsText("provider.load-error"), systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(verbatim: statusMessage(for: status.code))
+            } actions: {
+                Button(settingsText("provider.reload"), action: retry)
+            }
+        case let .ready(core, providers):
             WorkspaceTabs(core: core, fileSource: fileSource, folderSource: folderSource)
+                .environment(providers)
         }
     }
 }

@@ -1,60 +1,10 @@
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+#else
 import MKCoreAdapters
+#endif
 import SwiftUI
-
-@MainActor
-@Observable
-final class SettingsProviderStore {
-    let service: ProviderService
-    private let core: Core
-    private var request = 0
-    private(set) var providers: [Provider]?
-    private(set) var defaultModel: ModelRef?
-    private(set) var failure: Status?
-
-    init(core: Core) {
-        self.core = core
-        service = core.providers()
-    }
-
-    func refresh() async {
-        request += 1
-        let current = request
-        do {
-            let providers = try await service.listProviders()
-            let defaultModel = try await service.defaultModel()
-            try Task.checkCancellation()
-            guard request == current else { return }
-            self.providers = providers
-            self.defaultModel = defaultModel
-            failure = nil
-        } catch is CancellationError {
-            return
-        } catch {
-            guard request == current else { return }
-            failure = pageError(error)
-        }
-    }
-
-    func observe() async {
-        let changes = core.watchChanges().events()
-        await refresh()
-        do {
-            for try await change in changes {
-                if change == .providers { await refresh() }
-            }
-        } catch {
-            failure = pageError(error)
-        }
-    }
-
-    var defaultModelName: String? {
-        guard let defaultModel,
-              let provider = providers?.first(where: { $0.id == defaultModel.providerId }),
-              let model = provider.models.first(where: { $0.id == defaultModel.modelId }) else { return nil }
-        return model.name
-    }
-}
 
 func settingsAPIFormat(_ format: ApiFormat) -> String {
     switch format {
@@ -69,68 +19,104 @@ func settingsIsCustom(_ provider: Provider) -> Bool {
     return false
 }
 
-struct SettingsProvidersPage: View {
-    @State private var store: SettingsProviderStore
-    @State private var adding = false
+private struct ProviderMark: View {
+    let kind: ProviderKind
+    let size: CGFloat
 
-    init(core: Core) { _store = State(initialValue: SettingsProviderStore(core: core)) }
+    private var artwork: (image: Image, ink: Color, background: Color) {
+        switch kind {
+        case .builtin("provider-openai"):
+            (Image(.providerOpenai), .white, .black)
+        case .builtin("provider-anthropic"):
+            (Image(.providerAnthropic), .primary, .orange.opacity(0.16))
+        case .builtin("provider-deepseek"):
+            (Image(.providerDeepseek), .blue, .blue.opacity(0.11))
+        default:
+            (Image(systemName: "server.rack"), .secondary, .secondary.opacity(0.1))
+        }
+    }
+
+    var body: some View {
+        let mark = artwork
+        mark.image.resizable().scaledToFit()
+            .foregroundStyle(mark.ink)
+            .padding(size * 0.18)
+            .frame(width: size, height: size)
+            .background(mark.background, in: .rect(cornerRadius: size * 0.28))
+            .accessibilityHidden(true)
+    }
+}
+
+struct ProviderSummary: View {
+    let kind: ProviderKind
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ProviderMark(kind: kind, size: 44)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: title).font(.headline)
+                Text(verbatim: detail)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary.opacity(0.65))
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+struct SettingsProvidersPage: View {
+    @Environment(ProviderStore.self) private var store
+    @State private var adding = false
 
     var body: some View {
         List {
-            if let providers = store.providers {
+            let providers = store.providers
+            if let status = store.cleanupFailure {
                 Section {
-                    NavigationLink {
-                        SettingsDefaultModelPage(store: store)
-                    } label: {
-                        LabeledContent(settingsText("default.title"), value: store.defaultModelName ?? settingsText("default.unset"))
-                    }
-                    .accessibilityIdentifier("settings-default-model")
+                    Label(settingsText("provider.cleanup-failed"), systemImage: "exclamationmark.triangle")
+                    SettingsFailure(status: status)
+                    Button(pageText("action.done")) { store.dismissCleanupFailure() }
                 }
-                providerSection("providers.builtin", providers: providers.filter { !settingsIsCustom($0) })
-                providerSection("providers.custom", providers: providers.filter(settingsIsCustom))
-            } else if store.failure == nil {
-                ProgressView()
             }
-            if let failure = store.failure { SettingsFailure(status: failure) { Task { await store.refresh() } } }
-        }
-        .navigationTitle(settingsText("providers.title"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            Section {
+                NavigationLink {
+                    SettingsDefaultModelPage(store: store)
+                } label: {
+                    LabeledContent {
+                        Text(verbatim: store.defaultModel.flatMap { store.model($0)?.name } ?? settingsText("default.unset"))
+                    } label: {
+                        Label(settingsText("default.title"), systemImage: "star")
+                    }
+                }
+                .accessibilityIdentifier("settings-default-model")
+            }
+            let builtins = providers.filter { !settingsIsCustom($0) }
+            if !builtins.isEmpty {
+                Section(settingsText("providers.builtin")) { rows(builtins) }
+            }
+            Section(settingsText("providers.custom")) {
+                rows(providers.filter(settingsIsCustom))
                 Button { adding = true } label: {
-                    Label(settingsText("provider.add"), systemImage: "plus")
+                    Label(settingsText("provider.add"), systemImage: "plus.circle")
                 }
                 .accessibilityIdentifier("settings-add-provider")
             }
         }
+        .navigationTitle(settingsText("providers.title"))
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $adding) { SettingsConnectionEditor(store: store, provider: nil) }
-        .task { await store.observe() }
-        .refreshable { await store.refresh() }
     }
 
-    @ViewBuilder
-    private func providerSection(_ title: String, providers: [Provider]) -> some View {
-        if !providers.isEmpty {
-            Section(settingsText(title)) {
-                ForEach(providers, id: \.id) { provider in
-                    NavigationLink {
-                        SettingsProviderPage(store: store, providerID: provider.id)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "server.rack")
-                                .font(.title3.weight(.light))
-                                .foregroundStyle(.secondary)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: provider.name).font(.headline)
-                                Text(settingsText(provider.hasApiKey ? "provider.key.saved" : "provider.key.missing"))
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
+    private func rows(_ providers: [Provider]) -> some View {
+        ForEach(providers, id: \.id) { provider in
+            NavigationLink {
+                SettingsProviderPage(store: store, providerID: provider.id)
+            } label: {
+                let key = settingsText(provider.hasApiKey ? "provider.key.saved" : "provider.key.missing")
+                ProviderSummary(kind: provider.kind, title: provider.name,
+                                detail: settingsText("provider.summary", Int64(provider.models.count), key))
             }
         }
     }
@@ -138,7 +124,7 @@ struct SettingsProvidersPage: View {
 
 private struct SettingsProviderPage: View {
     @Environment(\.dismiss) private var dismiss
-    let store: SettingsProviderStore
+    let store: ProviderStore
     let providerID: String
     @State private var sheet: SettingsProviderSheet?
     @State private var confirmation: ProviderConfirmation?
@@ -146,19 +132,22 @@ private struct SettingsProviderPage: View {
     @State private var working = false
     @State private var failure: Status?
 
-    private var provider: Provider? { store.providers?.first(where: { $0.id == providerID }) }
+    private var provider: Provider? { store.providers.first(where: { $0.id == providerID }) }
 
     var body: some View {
         List {
             if let provider {
                 connectionSection(provider)
                 modelsSection(provider)
-                if settingsIsCustom(provider) {
-                    Section {
+                Section {
+                    if provider.hasApiKey {
+                        Button(settingsText("provider.key.clear"), role: .destructive) { confirm(.clearKey) }
+                    }
+                    if settingsIsCustom(provider) {
                         Button(settingsText("provider.delete"), role: .destructive) { confirm(.deleteProvider) }
                     }
                 }
-            } else if store.providers != nil {
+            } else if failure == nil {
                 Text(verbatim: statusMessage(for: 40400))
             }
             if let failure { SettingsFailure(status: failure) }
@@ -166,16 +155,16 @@ private struct SettingsProviderPage: View {
         .disabled(working)
         .navigationTitle(provider?.name ?? settingsText("providers.title"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $sheet) { step in
-            if let provider {
-                switch step {
-                case .connection:
-                    SettingsConnectionEditor(store: store, provider: provider)
-                case .addModel:
-                    SettingsModelEditor(store: store, providerID: provider.id, model: nil)
-                case let .editModel(model):
-                    SettingsModelEditor(store: store, providerID: provider.id, model: model)
-                }
+        .sheet(item: $sheet, onDismiss: {
+            if provider == nil { dismiss() }
+        }) { step in
+            switch step {
+            case let .connection(original):
+                SettingsConnectionEditor(store: store, provider: original)
+            case .addModel:
+                SettingsModelEditor(store: store, providerID: providerID, model: nil)
+            case let .editModel(model):
+                SettingsModelEditor(store: store, providerID: providerID, model: model)
             }
         }
         .confirmationDialog(
@@ -188,27 +177,21 @@ private struct SettingsProviderPage: View {
                 Task { await perform(action) }
             }
         }
-        .task { await store.observe() }
-        .refreshable { await store.refresh() }
     }
 
     private func connectionSection(_ provider: Provider) -> some View {
-        Section(settingsText("provider.connection")) {
+        Section {
+            let key = settingsText(provider.hasApiKey ? "provider.key.saved" : "provider.key.missing")
+            ProviderSummary(kind: provider.kind, title: key, detail: provider.baseUrl ?? settingsText("provider.url.required"))
             LabeledContent(settingsText("provider.format"), value: settingsAPIFormat(provider.apiFormat))
-            LabeledContent {
-                Text(verbatim: provider.baseUrl).multilineTextAlignment(.trailing)
-            } label: {
-                Text(settingsText("provider.url"))
+            Button { sheet = .connection(provider) } label: {
+                if provider.hasApiKey || settingsIsCustom(provider) {
+                    Label(settingsText("provider.connection.test"), systemImage: "slider.horizontal.3")
+                } else {
+                    Label(settingsText("provider.key.setup"), systemImage: "key")
+                }
             }
-            LabeledContent(
-                settingsText("provider.key"),
-                value: settingsText(provider.hasApiKey ? "provider.key.saved" : "provider.key.missing")
-            )
-            Button(settingsText("provider.connection.edit")) { sheet = .connection }
-                .accessibilityIdentifier("settings-edit-connection")
-            if provider.hasApiKey {
-                Button(settingsText("provider.key.clear"), role: .destructive) { confirm(.clearKey) }
-            }
+            .accessibilityIdentifier("settings-edit-connection")
         }
     }
 
@@ -220,13 +203,15 @@ private struct SettingsProviderPage: View {
                         HStack {
                             Text(verbatim: model.name).font(.headline)
                             if store.defaultModel == ModelRef(providerId: provider.id, modelId: model.id) {
-                                Label(settingsText("default.badge"), systemImage: "checkmark.circle.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                Text(settingsText("default.badge"))
+                                    .font(.caption.weight(.medium))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .background(.quaternary, in: .capsule)
                             }
                         }
-                        Text(settingsText("models.context.label", Int64(model.contextWindow)))
-                        Text(settingsText("models.output", Int64(model.maxOutput)))
+                        Text(settingsText("models.limits", Int64(model.contextWindow), Int64(model.maxOutput)))
+                            .foregroundStyle(.primary.opacity(0.65))
                         if !model.fitsRag {
                             Text(verbatim: statusMessage(for: 40002))
                         }
@@ -261,21 +246,20 @@ private struct SettingsProviderPage: View {
         do {
             switch action {
             case .clearKey:
-                try await store.service.clearApiKey(id: providerID)
+                try await store.clearKey(id: providerID)
             case .deleteProvider:
-                try await store.service.deleteCustomProvider(id: providerID)
+                try await store.deleteProvider(id: providerID)
                 dismiss()
             case let .removeModel(id):
-                try await store.service.removeModel(id: providerID, modelId: id)
+                try store.removeModel(providerID: providerID, modelID: id)
             }
-            await store.refresh()
         } catch {
             failure = pageError(error)
         }
     }
 
     private enum SettingsProviderSheet: Identifiable {
-        case connection, addModel, editModel(ChatModel)
+        case connection(Provider), addModel, editModel(ChatModel)
 
         var id: String {
             switch self {
@@ -300,58 +284,55 @@ private struct SettingsProviderPage: View {
 }
 
 private struct SettingsDefaultModelPage: View {
-    let store: SettingsProviderStore
-    @State private var working = false
+    let store: ProviderStore
     @State private var failure: Status?
 
     var body: some View {
         List {
-            if let providers = store.providers {
-                let configured = providers.filter { $0.hasApiKey && !$0.models.isEmpty }
-                if configured.isEmpty {
-                    ContentUnavailableView(settingsText("default.empty"), systemImage: "cpu")
-                }
-                ForEach(configured, id: \.id) { provider in
-                    Section(provider.name) {
-                        ForEach(provider.models, id: \.id) { model in
-                            let reference = ModelRef(providerId: provider.id, modelId: model.id)
-                            Button { Task { await save(reference) } } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 5) {
-                                        Text(verbatim: model.name)
-                                        if !model.fitsRag {
-                                            Text(verbatim: statusMessage(for: 40002))
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                        }
-                                    }
-                                    Spacer()
-                                    if store.defaultModel == reference {
-                                        Image(systemName: "checkmark")
-                                            .accessibilityLabel(settingsText("default.badge"))
+            let configured = store.configured
+            if configured.isEmpty {
+                ContentUnavailableView(settingsText("default.empty"), systemImage: "cpu")
+            }
+            ForEach(configured, id: \.id) { provider in
+                Section {
+                    ForEach(provider.models, id: \.id) { model in
+                        let reference = ModelRef(providerId: provider.id, modelId: model.id)
+                        Button { save(reference) } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(verbatim: model.name)
+                                    if !model.fitsRag {
+                                        Text(verbatim: statusMessage(for: 40002))
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
                                     }
                                 }
-                                .foregroundStyle(.primary)
+                                Spacer()
+                                if store.defaultModel == reference {
+                                    Image(systemName: "checkmark")
+                                        .accessibilityLabel(settingsText("default.badge"))
+                                }
                             }
+                            .foregroundStyle(.primary)
                         }
+                    }
+                } header: {
+                    HStack {
+                        ProviderMark(kind: provider.kind, size: 24)
+                        Text(verbatim: provider.name)
                     }
                 }
             }
             if let failure { SettingsFailure(status: failure) }
         }
-        .disabled(working)
         .navigationTitle(settingsText("default.title"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await store.refresh() }
     }
 
-    private func save(_ reference: ModelRef) async {
-        working = true
+    private func save(_ reference: ModelRef) {
         failure = nil
-        defer { working = false }
         do {
-            try await store.service.setDefaultModel(model: reference)
-            await store.refresh()
+            try store.setDefaultModel(reference)
         } catch {
             failure = pageError(error)
         }

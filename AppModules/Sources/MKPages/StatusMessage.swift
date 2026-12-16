@@ -1,6 +1,10 @@
 import Foundation
 import MKCore
+#if MK_REAL_CORE
+import MKRealCoreAdapters
+#else
 import MKCoreAdapters
+#endif
 
 public func statusMessage(for code: UInt32) -> String {
     let key = statusMessageKey(for: code)

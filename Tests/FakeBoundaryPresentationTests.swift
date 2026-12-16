@@ -3,7 +3,6 @@ import MKCore
 import MKCoreAdapters
 @testable import MKPages
 import SwiftUI
-import Synchronization
 import XCTest
 
 @MainActor
@@ -30,10 +29,15 @@ final class FakeBoundaryPresentationTests: XCTestCase {
         // This data directory name is the released Fake's documented corruption trigger.
         let corrupted = config(in: root, scenario: "errors", dataName: "fake-storage-corrupted")
         let storageCorrupted = try await expect(50003) { _ = try await open(corrupted) }
-        let inaccessible = DiagnosticSecretStore(isAccessible: false)
+        let keys = TestCredentials()
+        keys.locked = true
+        let accessible = try await open(config(in: root.appending(path: "unavailable")))
+        let store = try await ProviderStore(chats: accessible.chats(), credentials: keys, scope: .uiTest(scenario: "empty"), root: root)
         let secretUnavailable = try await expect(50302) {
-            _ = try await open(config(in: root.appending(path: "unavailable")), secrets: inaccessible)
+            _ = try await self.diagnosticProvider(store)
         }
+        let history = try await accessible.history().listHistory(page: PageRequest(cursor: nil, limit: 10))
+        XCTAssertTrue(history.items.isEmpty)
 
         try capture("fake-diagnostic-open", [
             ("同一资料目录重复打开", storageLocked, "操作失败"),
@@ -100,28 +104,21 @@ final class FakeBoundaryPresentationTests: XCTestCase {
         try await core.jobs().enterForeground()
         let libraries = try await core.libraries().listLibraries()
         let library = try XCTUnwrap(libraries.first(where: { $0.memberCount > 0 }))
-        let providers = core.providers()
-        let provider = try await providers.createCustomProvider(input: CustomProviderInput(
-            name: "诊断专用厂商", apiFormat: .openAi, baseUrl: "https://example.com/v1"
-        ))
-        try await providers.setApiKey(id: provider.id, key: String(repeating: "d", count: 16))
-        let model = try await providers.addModel(id: provider.id, input: ChatModelInput(
-            name: "diagnostic-model", contextWindow: nil, maxOutput: nil
-        ))
-        try await providers.acknowledgePrivacyNotice()
-        let chats = core.chats()
-        let chat = try await chats.createChat(
-            libraryId: library.id, model: ModelRef(providerId: provider.id, modelId: model.id)
+        let store = try await ProviderStore(
+            chats: core.chats(), credentials: TestCredentials(), scope: .uiTest(scenario: "default"), root: root
         )
-        let active = try await chats.ask(id: chat.id, question: "请介绍资料中的主题。")
+        let chats = core.chats()
+        try await chats.acknowledgePrivacyNotice()
+        let chat = try await store.createChat(libraryID: library.id, model: nil)
+        let active = try await store.send(chat: chat, request: .question("请介绍资料中的主题。"))
         let conflict = try await expect(40902) {
-            _ = try await chats.ask(id: chat.id, question: "还有哪些资料？")
+            _ = try await store.send(chat: chat, request: .question("还有哪些资料？"))
         }
         try await chats.stop(id: chat.id)
         for try await _ in active.events() {}
         try await core.libraries().deleteLibrary(id: library.id)
         let readOnly = try await expect(40303) {
-            _ = try await chats.ask(id: chat.id, question: "还有哪些资料？")
+            _ = try await store.send(chat: chat, request: .question("还有哪些资料？"))
         }
 
         try capture("fake-diagnostic-chat-preconditions", [
@@ -155,33 +152,31 @@ final class FakeBoundaryPresentationTests: XCTestCase {
         _ = try await libraries.addMembers(id: libraryID, selection: members)
 
         let chats = core.chats()
+        let keys = TestCredentials()
+        let store = try await ProviderStore(chats: chats, credentials: keys, scope: .uiTest(scenario: "empty"), root: root)
         let missingDefault = try await expect(40402) {
-            _ = try await chats.createChat(libraryId: libraryID, model: nil)
+            _ = try await store.createChat(libraryID: libraryID, model: nil)
         }
-        let providers = core.providers()
-        let provider = try await providers.createCustomProvider(input: CustomProviderInput(
-            name: "诊断专用厂商", apiFormat: .openAi, baseUrl: "https://example.com/v1"
-        ))
-        let model = try await providers.addModel(id: provider.id, input: ChatModelInput(
-            name: "diagnostic-model", contextWindow: nil, maxOutput: nil
-        ))
-        let key = String(repeating: "d", count: 16)
-        try await providers.setApiKey(id: provider.id, key: key)
-        let chat = try await chats.createChat(
-            libraryId: libraryID, model: ModelRef(providerId: provider.id, modelId: model.id)
+        let provider = try await diagnosticProvider(store)
+        let model = try XCTUnwrap(provider.models.first)
+        let chat = try await store.createChat(
+            libraryID: libraryID, model: ModelRef(providerId: provider.id, modelId: model.id)
         )
         let question = "请介绍这份资料。"
         let consentRequired = try await expect(40302) {
-            _ = try await chats.ask(id: chat.id, question: question)
+            _ = try await store.send(chat: chat, request: .question(question))
         }
-        try await providers.acknowledgePrivacyNotice()
-        try await providers.clearApiKey(id: provider.id)
+        XCTAssertEqual(keys.reads, 0)
+        try await chats.acknowledgePrivacyNotice()
+        try await store.clearKey(id: provider.id)
         let missingKey = try await expect(40101) {
-            _ = try await chats.ask(id: chat.id, question: question)
+            _ = try await store.send(chat: chat, request: .question(question))
         }
-        try await providers.setApiKey(id: provider.id, key: key)
-
-        let stream = try await chats.ask(id: chat.id, question: question)
+        _ = try await store.saveConnection(
+            id: provider.id, name: provider.name, baseUrl: try XCTUnwrap(provider.baseUrl),
+            apiFormat: provider.apiFormat, firstModel: nil, key: "diagnostic"
+        )
+        let stream = try await store.send(chat: chat, request: .question(question))
         var stoppedAfterDelta = false
         var final: Turn?
         for try await event in stream.events() {
@@ -308,9 +303,16 @@ final class FakeBoundaryPresentationTests: XCTestCase {
         )
     }
 
-    private func open(_ config: CoreConfig, secrets: DiagnosticSecretStore = DiagnosticSecretStore()) async throws -> Core {
+    private func diagnosticProvider(_ store: ProviderStore) async throws -> Provider {
+        try await store.saveConnection(
+            id: nil, name: "诊断专用厂商", baseUrl: "https://example.invalid/v1",
+            apiFormat: .openAi, firstModel: "diagnostic-model", key: "diagnostic"
+        )
+    }
+
+    private func open(_ config: CoreConfig) async throws -> Core {
         try await openCore(
-            config: config, secretStore: secrets, backgroundScheduler: ForegroundOnlyScheduler(),
+            config: config, backgroundScheduler: ForegroundOnlyScheduler(),
             sourceResolver: BookmarkSourceResolver()
         )
     }
@@ -358,21 +360,6 @@ final class FakeBoundaryPresentationTests: XCTestCase {
 
     private enum DiagnosticFailure: Error {
         case unexpectedResult
-    }
-}
-
-final class DiagnosticSecretStore: SecretStore {
-    private let keys = Mutex<[String: String]>([:])
-    private let isAccessible: Bool
-
-    init(isAccessible: Bool = true) { self.isAccessible = isAccessible }
-
-    func get(key: String) throws -> String? { keys.withLock { $0[key] } }
-    func set(key: String, value: String) throws { keys.withLock { $0[key] = value } }
-    func delete(key: String) throws { keys.withLock { $0[key] = nil } }
-    func listKeys() throws -> [String] {
-        guard isAccessible else { throw AdapterError.Failure(code: 50302) }
-        return keys.withLock { Array($0.keys) }
     }
 }
 

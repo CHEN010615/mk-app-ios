@@ -12,6 +12,6 @@ final class LaunchSmokeTests: XCTestCase {
 
         let version = app.staticTexts["mkcore.version"]
         XCTAssertTrue(version.waitForExistence(timeout: 15))
-        XCTAssertEqual(version.label, "0.2.0")
+        XCTAssertEqual(version.label, "0.3.0")
     }
 }

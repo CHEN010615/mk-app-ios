@@ -1,11 +1,18 @@
 import Foundation
 import MKCore
 
-public enum CoreDirectories {
-    public static let cache = URL.cachesDirectory.appending(path: "MineKnowledge", directoryHint: .isDirectory)
+public enum CoreDirectories: String {
+    case fake = "MineKnowledge"
+    case real = "MineKnowledge-Real"
 
-    public static func prepareData(in applicationSupport: URL) throws -> URL {
-        var data = applicationSupport.appending(path: "MineKnowledge", directoryHint: .isDirectory)
+    public var cache: URL { URL.cachesDirectory.appending(path: rawValue, directoryHint: .isDirectory) }
+
+    public func prepareData(in applicationSupport: URL) throws -> URL {
+        try Self.preparePrivateDirectory(applicationSupport.appending(path: rawValue, directoryHint: .isDirectory))
+    }
+
+    static func preparePrivateDirectory(_ directory: URL) throws -> URL {
+        var data = directory
         do {
             try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
             var values = URLResourceValues()

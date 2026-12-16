@@ -167,7 +167,6 @@ final class FileSourceFinishTests: XCTestCase {
                 device: DeviceProfile(maxThreads: 2, memoryBudgetMb: 256, embedBatchSize: 8),
                 fake: FakeOptions(scenario: "empty", speed: 1, persist: false)
             ),
-            secretStore: ImportTestSecretStore(),
             backgroundScheduler: ForegroundOnlyScheduler(),
             sourceResolver: BookmarkSourceResolver()
         )
@@ -203,11 +202,4 @@ private final class FinishingFile: FileSource {
         finishCount.withLock { $0 += 1 }
         source.finish()
     }
-}
-
-private final class ImportTestSecretStore: SecretStore {
-    func get(key: String) throws -> String? { nil }
-    func listKeys() throws -> [String] { [] }
-    func set(key: String, value: String) throws { XCTFail("Unexpected key write") }
-    func delete(key: String) throws { XCTFail("Unexpected key deletion") }
 }
