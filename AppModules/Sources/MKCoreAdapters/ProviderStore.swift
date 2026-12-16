@@ -69,13 +69,25 @@ public final class ProviderStore {
             } else {
                 state = try ProviderConfiguration.initial(scope: scope, catalog: catalog)
             }
-            let previousIDs = state.identities
-            let detached = try state.bindCatalog(catalog)
             if !scope.seeded, state.links.values.contains(where: { $0.source == .sample }) {
                 throw providerError(50003)
             }
-            let providers = try Self.resolve(state, catalog: catalog, chats: chats)
+            let previousIDs = state.identities
+            var detached = try state.bindCatalog(catalog)
             var changed = previousIDs != state.identities
+            // Debug and Release share storage. Keep the model references but require a new destination and key.
+            for index in state.custom.indices {
+                let record = state.custom[index]
+                guard let address = record.baseUrl, !Self.validBaseURL(address) else { continue }
+                guard Self.validBaseURL(address, allowLocalHTTP: true) else { throw providerError(50003) }
+                if let link = state.links.removeValue(forKey: record.id) {
+                    guard link.matches(address, record.apiFormat.api) else { throw providerError(50003) }
+                    detached.append(link)
+                }
+                state.custom[index].baseUrl = nil
+                changed = true
+            }
+            let providers = try Self.resolve(state, catalog: catalog, chats: chats)
             if let selection = state.selection,
                !providers.contains(where: { $0.id == selection.providerId && $0.models.contains { $0.id == selection.modelId } }) {
                 guard previousIDs.values.contains(where: { $0.id == selection.providerId }) else {
@@ -112,14 +124,21 @@ public final class ProviderStore {
     }
 
     public static func validBaseURL(_ value: String) -> Bool {
+        #if DEBUG
+        validBaseURL(value, allowLocalHTTP: true)
+        #else
+        validBaseURL(value, allowLocalHTTP: false)
+        #endif
+    }
+
+    private static func validBaseURL(_ value: String, allowLocalHTTP: Bool) -> Bool {
         guard !value.contains("\\"),
               value.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters)) == nil,
               let url = URLComponents(string: value, encodingInvalidCharacters: false),
               let host = url.host, !host.isEmpty, url.user == nil, url.password == nil,
               url.query == nil, url.fragment == nil, url.url != nil else { return false }
         if url.scheme?.lowercased() == "https" { return true }
-        #if DEBUG
-        guard url.scheme?.lowercased() == "http" else { return false }
+        guard allowLocalHTTP, url.scheme?.lowercased() == "http" else { return false }
         if host.lowercased() == "localhost" || host == "127.0.0.1" { return true }
         var ipv4 = in_addr()
         if inet_pton(AF_INET, host, &ipv4) == 1 {
@@ -129,9 +148,6 @@ public final class ProviderStore {
         var ipv6 = in6_addr()
         let address = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         return inet_pton(AF_INET6, address, &ipv6) == 1 && withUnsafeBytes(of: ipv6) { $0[0] & 0xfe == 0xfc }
-        #else
-        return false
-        #endif
     }
 
     private static func resolve(
@@ -142,14 +158,14 @@ public final class ProviderStore {
             let builtin = index < catalog.count
             let id: String
             if builtin {
+                guard let address = record.baseUrl, validBaseURL(address) else { throw providerError(50003) }
                 guard let identity = state.identities[record.id] else { preconditionFailure("Unbound catalog entry") }
                 id = identity.id
             } else {
                 id = record.id
             }
             guard !id.isEmpty, ids.insert(id).inserted,
-                  !record.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  record.baseUrl.map(validBaseURL) ?? !builtin else { throw providerError(50003) }
+                  !record.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw providerError(50003) }
             let link = state.links[id]
             if let link, !link.matches(record.baseUrl, record.apiFormat.api) { throw providerError(50003) }
             let extra = state.added[id, default: []]

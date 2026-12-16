@@ -167,6 +167,83 @@ final class ProviderStoreTests: XCTestCase {
         XCTAssertTrue(chats.requests.isEmpty)
     }
 
+    func testOpeningConfigurationWithDebugAddresses() async throws {
+        let chats = try await open()
+        let store = try await load(chats)
+        let local = try await custom(store)
+        let chat = try await create(store, chats, local)
+        let other = try await store.saveConnection(
+            id: nil, name: "Other", baseUrl: url, apiFormat: .anthropic, firstModel: "other", key: "other-fixture"
+        )
+        let current = ModelRef(providerId: other.id, modelId: try XCTUnwrap(other.models.first).id)
+        try store.setDefaultModel(current)
+
+        // Simulate a configuration written by Debug, including its destination-bound credential.
+        let address = "http://192.168.1.2:8080/v1"
+        var state = try ProviderConfiguration.decode(ProviderConfiguration.self, from: Data(contentsOf: file))
+        let link = try XCTUnwrap(state.links[local.id])
+        state.custom[0].baseUrl = address
+        state.links[local.id] = CredentialLink(baseUrl: address, apiFormat: link.apiFormat, source: link.source)
+        state.custom.append(ProviderRecord(
+            id: "no-key", name: "Local", baseUrl: "http://[fd12::1]", apiFormat: .openAi, models: []
+        ))
+        try state.write(to: file)
+
+        let loaded = try await load(chats)
+        let row = try XCTUnwrap(loaded.providers.first { $0.id == local.id })
+        XCTAssertEqual(loaded.defaultModel, current)
+        XCTAssertTrue(loaded.configured.contains(other))
+        XCTAssertEqual(row.models, local.models)
+        let restored = try await chats.getChat(id: chat.id)
+        XCTAssertEqual(restored.summary.model, chat.model)
+        #if DEBUG
+        XCTAssertEqual(row.baseUrl, address)
+        XCTAssertTrue(row.hasApiKey)
+        XCTAssertEqual(loaded.providers.last?.baseUrl, "http://[fd12::1]")
+        #else
+        XCTAssertNil(row.baseUrl)
+        XCTAssertFalse(row.hasApiKey)
+        let unkeyed = try XCTUnwrap(loaded.providers.first { $0.id == "no-key" })
+        XCTAssertNil(unkeyed.baseUrl)
+        XCTAssertEqual(Array(keys.items.values), ["other-fixture"])
+        let target = ChatTarget(baseUrl: address, apiFormat: .openAi, modelName: "test")
+        await expect(40000) { _ = try await loaded.testConnection(providerID: row.id, target: target, key: "input") }
+        await expect(40000) { _ = try await loaded.send(chat: chat, request: .question("draft")) }
+        let saved = try ProviderConfiguration.decode(ProviderConfiguration.self, from: Data(contentsOf: file))
+        XCTAssertNil(saved.custom[0].baseUrl)
+        XCTAssertNil(saved.links[local.id])
+        XCTAssertEqual(saved.links[other.id], state.links[other.id])
+        let reopened = try await load(chats)
+        let updated = try await reopened.saveConnection(
+            id: row.id, name: row.name, baseUrl: url, apiFormat: row.apiFormat, firstModel: nil, key: nil
+        )
+        XCTAssertNotEqual(updated.id, row.id)
+        XCTAssertFalse(updated.hasApiKey)
+        await expect(40402) { _ = try await reopened.send(chat: chat, request: .retryLast) }
+        XCTAssertTrue(chats.requests.isEmpty)
+        XCTAssertTrue(chats.probes.isEmpty)
+        XCTAssertEqual(keys.reads, 0)
+        #endif
+    }
+
+    func testInvalidStoredDestinationIsNotRepaired() async throws {
+        let chats = try await open()
+        let store = try await load(chats)
+        let provider = try await custom(store)
+        var state = try ProviderConfiguration.decode(ProviderConfiguration.self, from: Data(contentsOf: file))
+        state.custom[0].baseUrl = "http://localhost"
+        // The credential still belongs to HTTPS.
+        try state.write(to: file)
+        await expect(50003) { _ = try await load(chats) }
+        state.links[provider.id] = nil
+        state.custom[0].baseUrl = "http://public.example"
+        try state.write(to: file)
+        let source = try Data(contentsOf: file)
+        await expect(50003) { _ = try await load(chats) }
+        XCTAssertEqual(try Data(contentsOf: file), source)
+        XCTAssertEqual(keys.items.count, 1)
+    }
+
     func testStaleRead() async throws {
         let chats = try await open()
         let store = try await load(chats)
@@ -324,9 +401,11 @@ final class ProviderStoreTests: XCTestCase {
         let before = try await chats.core.history().listHistory(page: PageRequest(cursor: nil, limit: 20))
         let source = try fixture()
         try source.write(to: handoff)
-        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        // Budget validation runs after decoding the export and before committing the configuration.
+        chats.blockWriteDuringResolution.withLock { $0 = file }
         await expect(50001) { _ = try await load(chats) }
         XCTAssertEqual(try Data(contentsOf: handoff), source)
+        XCTAssertNil(chats.blockWriteDuringResolution.withLock { $0 })
         try FileManager.default.removeItem(at: file)
         let imported = try await load(chats)
         XCTAssertFalse(FileManager.default.fileExists(atPath: handoff.path))
@@ -499,6 +578,7 @@ final class TestCredentials: ProviderCredentials {
 
 private final class CountingChats: ChatServiceProtocol {
     let core: Core
+    let blockWriteDuringResolution = Mutex<URL?>(nil)
     private let calls = Mutex<[ChatConfig]>([])
     private let tests = Mutex<[ChatTarget]>([])
     private let original = Mutex(false)
@@ -525,7 +605,13 @@ private final class CountingChats: ChatServiceProtocol {
     }
 
     func fitsRag(contextWindow: Int32, maxOutput: Int32) throws -> Bool {
-        try core.chats().fitsRag(contextWindow: contextWindow, maxOutput: maxOutput)
+        try blockWriteDuringResolution.withLock { destination in
+            if let file = destination {
+                try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+                destination = nil
+            }
+        }
+        return try core.chats().fitsRag(contextWindow: contextWindow, maxOutput: maxOutput)
     }
 
     func createChat(libraryId: String, model: ModelRef) async throws -> ChatSummary {
