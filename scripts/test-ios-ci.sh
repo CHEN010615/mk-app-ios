@@ -39,7 +39,7 @@ case "$1" in
     xcrun simctl bootstatus "$udid" -b
     ;;
   test-without-building)
-    xcodebuild "${fake[@]}" "${testing[@]}" test-without-building 2>&1 | python3 -u scripts/ios-test-timings.py
+    python3 -u scripts/ios-test-timings.py xcodebuild "${fake[@]}" "${testing[@]}" test-without-building
     ;;
   *) echo "Usage: $0 smoke|build-app|build-tests|boot|test-without-building" >&2; exit 2 ;;
 esac

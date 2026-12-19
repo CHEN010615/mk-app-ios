@@ -47,6 +47,8 @@ xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
 
 `ios-ui-full` 的作业时限为 90 分钟。运行页分步显示真实版构建、Fake 与测试构建、模拟器启动和完整测试的耗时。测试步骤记录 XCTest 启动、收尾和各套件耗时，逐项显示仓库中声明的测试类名、方法名、结果和耗时，标出失败用例并汇总失败和跳过的用例数。套件报告的失败次数可能包含同一用例的多条断言。
 
+如果完整测试命令在首条 XCTest 套件或用例记录前失败，计时脚本会显示退出码，并按诊断特征标为模拟器连接、测试进程启动或其他执行错误。退出码本身不用于推断原因。
+
 计时脚本不转发原始断言、路径或诊断内容。无论测试成功还是失败，工作流都不上传 `.xcresult` 结果包或 XCTest 截图。
 
 新版导航见 [界面方案与执行计划](docs/design/2026-12-12-ios-navigation.md)。此前的真机验证见 [B1b 验收交接说明](docs/handoff/B1b-acceptance.md)。
