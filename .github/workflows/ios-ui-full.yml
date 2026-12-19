@@ -11,7 +11,7 @@ permissions:
 jobs:
   fake-ios-full:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     steps:
@@ -20,11 +20,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - run: scripts/check-page-boundary.py
-      - run: scripts/test-ios-ci.sh full
-      - name: Preserve test results and screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-ui-${{ github.event.pull_request.head.sha || github.sha }}
-          path: ${{ runner.temp }}/MineKnowledge-${{ github.run_id }}-${{ github.run_attempt }}.xcresult
-          if-no-files-found: ignore
+      - run: scripts/check-ios-timings.py
+      - name: Build MineKnowledge
+        run: scripts/test-ios-ci.sh build-app > "$RUNNER_TEMP/build-app.log" 2>&1
+      - name: Build MineKnowledge Fake and tests
+        run: scripts/test-ios-ci.sh build-tests > "$RUNNER_TEMP/build-tests.log" 2>&1
+      - name: Boot the iOS simulator
+        run: scripts/test-ios-ci.sh boot > "$RUNNER_TEMP/boot.log" 2>&1
+      - name: Run all Fake tests and report suite timings
+        run: scripts/test-ios-ci.sh test-without-building
