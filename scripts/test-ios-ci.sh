@@ -36,6 +36,15 @@ case "$1" in
     udid=$(xcrun simctl list devices available -j | jq -er \
       --arg runtime "com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}" --arg name "$device" \
       '.devices[$runtime][] | select(.name == $name) | .udid')
+    state=$(xcrun simctl list devices available -j | jq -er \
+      --arg runtime "com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}" --arg name "$device" \
+      '.devices[$runtime][] | select(.name == $name) | .state')
+    case "$state" in
+      Shutdown) ;;
+      Booted) xcrun simctl shutdown "$udid" ;;
+      *) echo "Unsupported simulator state: $state" >&2; exit 1 ;;
+    esac
+    xcrun simctl erase "$udid"
     xcrun simctl bootstatus "$udid" -b
     ;;
   test-without-building)

@@ -49,6 +49,8 @@ xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
 
 如果完整测试命令在首条 XCTest 套件或用例记录前失败，计时脚本会显示退出码，并按诊断特征标为模拟器连接、测试进程启动或其他执行错误。退出码本身不用于推断原因。
 
+完整回归在启动模拟器前会关闭并清除目标模拟器状态，再启动同一台 iPhone 17 模拟器，避免复用上一轮运行的残留状态。
+
 计时脚本不转发原始断言、路径或诊断内容。无论测试成功还是失败，工作流都不上传 `.xcresult` 结果包或 XCTest 截图。
 
 新版导航见 [界面方案与执行计划](docs/design/2026-12-12-ios-navigation.md)。此前的真机验证见 [B1b 验收交接说明](docs/handoff/B1b-acceptance.md)。
