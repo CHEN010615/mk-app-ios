@@ -1,28 +1,45 @@
 #!/bin/bash
 set -euo pipefail
 
-tests=(test)
-case "$1" in
-  smoke)
-    tests+=("-only-testing:MineKnowledgeFoundationTests" "-only-testing:MineKnowledgeKeychainTests")
-    tests+=("-only-testing:MineKnowledgeFakeUITests/LaunchSmokeTests" "-only-testing:MineKnowledgeFakeUITests/SearchPageUITests/testOfflineSearchOpensHighlightedPDF")
-    ;;
-  full) ;;
-  *) echo "Usage: $0 smoke|full" >&2; exit 2 ;;
-esac
-
-scripts/check-core-products.py
+device="iPhone 17"
+os=27.0
 common=(
-  -project MineKnowledge.xcodeproj -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0'
+  -project MineKnowledge.xcodeproj -destination "platform=iOS Simulator,name=$device,OS=$os"
   -clonedSourcePackagesDirPath "${RUNNER_TEMP}/MineKnowledgePackages"
   -onlyUsePackageVersionsFromResolvedFile -packageAuthorizationProvider netrc
   CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual
   DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
 )
+fake=("${common[@]}" -scheme 'MineKnowledge Fake' -derivedDataPath "${RUNNER_TEMP}/MineKnowledgeDerivedData")
+testing=(
+  -resultBundlePath "${RUNNER_TEMP}/MineKnowledge-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.xcresult"
+  -parallel-testing-enabled NO
+)
 
-xcodebuild "${common[@]}" -scheme MineKnowledge \
-  -derivedDataPath "${RUNNER_TEMP}/MineKnowledgeRealDerivedData" build
-xcodebuild "${common[@]}" -scheme 'MineKnowledge Fake' \
-  -derivedDataPath "${RUNNER_TEMP}/MineKnowledgeDerivedData" \
-  -resultBundlePath "${RUNNER_TEMP}/MineKnowledge-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.xcresult" \
-  -parallel-testing-enabled NO "${tests[@]}"
+build_app() {
+  scripts/check-core-products.py
+  xcodebuild "${common[@]}" -scheme MineKnowledge \
+    -derivedDataPath "${RUNNER_TEMP}/MineKnowledgeRealDerivedData" build
+}
+
+case "$1" in
+  smoke)
+    build_app
+    xcodebuild "${fake[@]}" "${testing[@]}" test \
+      -only-testing:MineKnowledgeFoundationTests -only-testing:MineKnowledgeKeychainTests \
+      -only-testing:MineKnowledgeFakeUITests/LaunchSmokeTests \
+      -only-testing:MineKnowledgeFakeUITests/SearchPageUITests/testOfflineSearchOpensHighlightedPDF
+    ;;
+  build-app) build_app ;;
+  build-tests) xcodebuild "${fake[@]}" build-for-testing ;;
+  boot)
+    udid=$(xcrun simctl list devices available -j | jq -er \
+      --arg runtime "com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}" --arg name "$device" \
+      '.devices[$runtime][] | select(.name == $name) | .udid')
+    xcrun simctl bootstatus "$udid" -b
+    ;;
+  test-without-building)
+    xcodebuild "${fake[@]}" "${testing[@]}" test-without-building 2>&1 | python3 -u scripts/ios-test-timings.py
+    ;;
+  *) echo "Usage: $0 smoke|build-app|build-tests|boot|test-without-building" >&2; exit 2 ;;
+esac

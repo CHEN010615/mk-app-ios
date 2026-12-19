@@ -43,7 +43,9 @@ xcodebuild -project MineKnowledge.xcodeproj -scheme 'MineKnowledge Fake' \
 
 本地命令将 DerivedData 放在系统临时目录，避免 iCloud 同步为 `~/Documents` 下的构建产物添加影响签名的扩展属性。切换签名方式时请使用干净的 DerivedData。
 
-推送和 PR 先构建真实版模拟器目标，再运行 Fake 单元测试与两项 UI 冒烟测试。完整的系统文件选择器、问答、历史和模型切换测试由 `ios-ui-full` 运行。将草稿 PR 标记为待评审时会测试该提交，也可手动选择提交所在分支运行。无论测试成功还是失败，工作流都不上传 `.xcresult` 结果包或 XCTest 截图。
+推送和 PR 先构建真实版模拟器目标，再运行 Fake 单元测试与两项 UI 冒烟测试。完整的系统文件选择器、问答、历史和模型切换测试由 `ios-ui-full` 运行。将草稿 PR 标记为待评审时会测试该提交，也可手动选择提交所在分支运行。
+
+`ios-ui-full` 的作业时限为 90 分钟。运行页分步显示真实版构建、Fake 与测试构建、模拟器启动和完整测试的耗时。测试步骤记录 XCTest 启动、各测试套件和收尾耗时。无论测试成功还是失败，工作流都不上传 `.xcresult` 结果包或 XCTest 截图。
 
 新版导航见 [界面方案与执行计划](docs/design/2026-12-12-ios-navigation.md)。此前的真机验证见 [B1b 验收交接说明](docs/handoff/B1b-acceptance.md)。
 
